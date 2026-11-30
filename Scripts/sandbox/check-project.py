@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "SingDeck.xcodeproj" / "project.pbxproj"
 APP_DIR = ROOT / "SingDeck"
+TEST_DIR = ROOT / "SingDeckTests"
 APP_ICON = APP_DIR / "Resources" / "Assets.xcassets" / "AppIcon.appiconset"
 
 failures: list[str] = []
@@ -37,6 +38,28 @@ def read_project() -> str:
     return PROJECT.read_text(encoding="utf-8")
 
 
+def source_names(project: str, target: str) -> list[str]:
+    target_section = re.search(
+        rf'/\* {re.escape(target)} \*/ = \{{\s*isa = PBXNativeTarget;(.*?)\n\t\t\}};',
+        project,
+        re.S,
+    )
+    if not target_section:
+        fail(f"could not find target {target}")
+        return []
+    phases = re.search(r"buildPhases = \((.*?)\);", target_section.group(1), re.S)
+    source_id = re.search(r"([A-F0-9]{24}) /\* Sources \*/", phases.group(1)) if phases else None
+    source_phase = re.search(
+        rf"{source_id.group(1)} /\* Sources \*/ = \{{.*?files = \((.*?)\);",
+        project,
+        re.S,
+    ) if source_id else None
+    if not source_phase:
+        fail(f"could not find Sources build phase for {target}")
+        return []
+    return re.findall(r"/\* ([^ ]+\.swift) in Sources \*/", source_phase.group(1))
+
+
 def check_swift_sources(project: str) -> None:
     refs = set(
         re.findall(
@@ -44,7 +67,9 @@ def check_swift_sources(project: str) -> None:
             project,
         )
     )
-    disk = {p.name for p in APP_DIR.rglob("*.swift")}
+    app_disk = {p.name for p in APP_DIR.rglob("*.swift")}
+    test_disk = {p.name for p in TEST_DIR.rglob("*.swift")}
+    disk = app_disk | test_disk
 
     missing_from_project = sorted(disk - refs)
     missing_on_disk = sorted(refs - disk)
@@ -59,27 +84,28 @@ def check_swift_sources(project: str) -> None:
             + ", ".join(missing_on_disk)
         )
 
-    sources_phase = re.search(
-        r"/\* Sources \*/ = \{.*?files = \((.*?)\);", project, re.S
-    )
-    if not sources_phase:
-        fail("could not find the Sources build phase")
-        return
+    app_sources = source_names(project, "SingDeck")
+    target_sources = [("SingDeck", app_sources)]
+    if set(app_sources) != app_disk:
+        fail("SingDeck Sources build phase does not match app files on disk")
+    if test_disk:
+        test_sources = source_names(project, "SingDeckTests")
+        target_sources.append(("SingDeckTests", test_sources))
+        # 无宿主测试与 App 共用这些生产源，不复制实现，也不编入组合根或 UI。
+        shared_disk = {
+            path.name
+            for directory in ("Core", "Infrastructure", "Services")
+            for path in (APP_DIR / directory).rglob("*.swift")
+        }
+        if set(test_sources) != shared_disk | test_disk:
+            fail("SingDeckTests Sources does not match shared production and test files")
 
-    sources = re.findall(
-        r"/\* ([^ ]+\.swift) in Sources \*/", sources_phase.group(1)
-    )
-    unique = set(sources)
-    if len(sources) != len(unique):
-        duplicates = sorted({name for name in sources if sources.count(name) > 1})
-        fail("duplicate Sources entries: " + ", ".join(duplicates))
-    if set(sources) != disk:
-        fail(
-            "Sources build phase does not match files on disk; "
-            f"phase={len(set(sources))}, disk={len(disk)}"
-        )
-
-    print(f"Swift files: {len(disk)} on disk, {len(refs)} referenced, {len(unique)} in Sources")
+    for target, sources in target_sources:
+        if len(sources) != len(set(sources)):
+            duplicates = sorted({name for name in sources if sources.count(name) > 1})
+            fail(f"duplicate {target} Sources entries: " + ", ".join(duplicates))
+        print(f"{target} Sources: {len(set(sources))}")
+    print(f"Swift files: {len(app_disk)} app, {len(test_disk)} tests, {len(refs)} referenced")
 
 
 def check_resources(project: str) -> None:
@@ -102,13 +128,14 @@ def check_targets(project: str) -> None:
     native_target_sections = len(re.findall(r"isa = PBXNativeTarget;", project))
     print(f"Native target sections: {native_target_sections}")
     print("Native targets: " + ", ".join(targets))
-    if native_target_sections != 1:
+    expected = ["SingDeck", "SingDeckTests"] if any(TEST_DIR.rglob("*.swift")) else ["SingDeck"]
+    if native_target_sections != len(expected):
         fail(
-            "expected exactly one PBXNativeTarget section, "
+            f"expected {len(expected)} PBXNativeTarget sections, "
             f"found {native_target_sections}"
         )
-    if targets != ["SingDeck"]:
-        fail(f"expected exactly one app target 'SingDeck', found {targets}")
+    if targets != expected:
+        fail(f"expected targets {expected}, found {targets}")
 
 
 def check_settings(project: str) -> None:

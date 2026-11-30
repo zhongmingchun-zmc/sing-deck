@@ -53,7 +53,7 @@ final class ClashAPIService: ObservableObject {
     init(
         manager: any SingBoxManaging,
         fileStorage: FileStorage,
-        clientFactory: ClashAPIClientFactory = { configuration in
+        clientFactory: @escaping ClashAPIClientFactory = { configuration in
             SingBoxAPIClient(configuration: configuration)
         }
     ) {

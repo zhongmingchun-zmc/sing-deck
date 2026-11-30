@@ -5,6 +5,7 @@ import Foundation
 protocol ProfileManaging: AnyObject {
     var profiles: [ConfigProfile] { get }
     var activeProfileID: UUID? { get }
+    var activeProfile: ConfigProfile? { get }
     var backups: [ConfigBackupRecord] { get }
 
     func reload()

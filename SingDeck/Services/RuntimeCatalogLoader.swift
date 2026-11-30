@@ -30,7 +30,7 @@ final class RuntimeCatalogLoader {
     }
 
     private let proxyService: ProxyService
-    private let profileService: ProfileService
+    private let profileService: any ProfileManaging
     private let overridesService: OverridesService
     private let runtimeConfigurationResolver: RuntimeConfigurationResolver
     private let inspector: SingBoxRuntimeProxyCatalogInspector
@@ -43,7 +43,7 @@ final class RuntimeCatalogLoader {
 
     init(
         proxyService: ProxyService,
-        profileService: ProfileService,
+        profileService: any ProfileManaging,
         overridesService: OverridesService,
         runtimeConfigurationResolver: RuntimeConfigurationResolver,
         inspector: SingBoxRuntimeProxyCatalogInspector = SingBoxRuntimeProxyCatalogInspector(),

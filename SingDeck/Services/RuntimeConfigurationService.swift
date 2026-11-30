@@ -212,13 +212,13 @@ struct RuntimeConfigurationService: Sendable {
 @MainActor
 final class RuntimeConfigurationResolver {
     private let fileStorage: FileStorage
-    private let profileService: ProfileService
+    private let profileService: any ProfileManaging
     private let overridesService: OverridesService
     private let runtimeConfigurationService: RuntimeConfigurationService
 
     init(
         fileStorage: FileStorage,
-        profileService: ProfileService,
+        profileService: any ProfileManaging,
         overridesService: OverridesService,
         runtimeConfigurationService: RuntimeConfigurationService
     ) {

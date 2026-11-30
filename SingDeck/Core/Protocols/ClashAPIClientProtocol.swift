@@ -1,7 +1,7 @@
 import Foundation
 
 /// Clash API 客户端工厂，测试时可注入 fake 实现。
-typealias ClashAPIClientFactory = @escaping (ClashAPIConfiguration) -> any ClashAPIClientProtocol
+typealias ClashAPIClientFactory = (ClashAPIConfiguration) -> any ClashAPIClientProtocol
 
 /// Clash API HTTP 客户端契约，便于测试与替换。
 protocol ClashAPIClientProtocol: Sendable {

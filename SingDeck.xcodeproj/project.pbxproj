@@ -107,6 +107,12 @@
 		D0D00200000000000000000C /* GeoResourceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D00100000000000000000C /* GeoResourceService.swift */; };
 		D0D005000000000000000001 /* Geo in Resources */ = {isa = PBXBuildFile; fileRef = D0D004000000000000000001 /* Geo */; };
 		D0D005000000000000000002 /* Core in Resources */ = {isa = PBXBuildFile; fileRef = D0D004000000000000000002 /* Core */; };
+		D0F302000000000000000001 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000001 /* TestSupport.swift */; };
+		D0F302000000000000000002 /* ServiceInjectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000002 /* ServiceInjectionTests.swift */; };
+		D0F302000000000000000003 /* RuntimeCatalogLoaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000003 /* RuntimeCatalogLoaderTests.swift */; };
+		D0F302000000000000000004 /* SingBoxProcessStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000004 /* SingBoxProcessStateTests.swift */; };
+		D0F302000000000000000005 /* DNSConfigurationBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000005 /* DNSConfigurationBuilderTests.swift */; };
+		D0F302000000000000000006 /* ClashSubscriptionConverterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000006 /* ClashSubscriptionConverterTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -211,6 +217,13 @@
 		D0D00100000000000000000C /* GeoResourceService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceService.swift"; sourceTree = "<group>"; };
 		D0D004000000000000000001 /* Geo */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Geo; sourceTree = "<group>"; };
 		D0D004000000000000000002 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Core; sourceTree = "<group>"; };
+		D0F301000000000000000001 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
+		D0F301000000000000000002 /* ServiceInjectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceInjectionTests.swift; sourceTree = "<group>"; };
+		D0F301000000000000000003 /* RuntimeCatalogLoaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeCatalogLoaderTests.swift; sourceTree = "<group>"; };
+		D0F301000000000000000004 /* SingBoxProcessStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingBoxProcessStateTests.swift; sourceTree = "<group>"; };
+		D0F301000000000000000005 /* DNSConfigurationBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNSConfigurationBuilderTests.swift; sourceTree = "<group>"; };
+		D0F301000000000000000006 /* ClashSubscriptionConverterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClashSubscriptionConverterTests.swift; sourceTree = "<group>"; };
+		D0F300000000000000000003 /* SingDeckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SingDeckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -219,6 +232,12 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0F300000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -458,6 +477,7 @@
 			isa = PBXGroup;
 			children = (
 				3B3D688586A0A53DD28C7E5E /* SingDeck.app */,
+				D0F300000000000000000003 /* SingDeckTests.xctest */,
 			);
 			name = "Products";
 			sourceTree = "<group>";
@@ -466,6 +486,7 @@
 			isa = PBXGroup;
 			children = (
 				F6C407EB0FE09A836E68A1DE /* SingDeck */,
+				D0F300000000000000000002 /* SingDeckTests */,
 				CFCC668EB14E2E496022927C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -699,6 +720,19 @@
 			path = "Geo";
 			sourceTree = "<group>";
 		};
+		D0F300000000000000000002 /* SingDeckTests */ = {
+			isa = PBXGroup;
+			children = (
+				D0F301000000000000000001 /* TestSupport.swift */,
+				D0F301000000000000000002 /* ServiceInjectionTests.swift */,
+				D0F301000000000000000003 /* RuntimeCatalogLoaderTests.swift */,
+				D0F301000000000000000004 /* SingBoxProcessStateTests.swift */,
+				D0F301000000000000000005 /* DNSConfigurationBuilderTests.swift */,
+				D0F301000000000000000006 /* ClashSubscriptionConverterTests.swift */,
+			);
+			path = SingDeckTests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -718,6 +752,21 @@
 			productName = SingDeck;
 			productReference = 3B3D688586A0A53DD28C7E5E /* SingDeck.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D0F300000000000000000001 /* SingDeckTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D0F300000000000000000009 /* Build configuration list for PBXNativeTarget "SingDeckTests" */;
+			buildPhases = (
+				D0F300000000000000000004 /* Sources */,
+				D0F300000000000000000005 /* Frameworks */,
+				D0F300000000000000000006 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = SingDeckTests;
+			productName = SingDeckTests;
+			productReference = D0F300000000000000000003 /* SingDeckTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -748,6 +797,7 @@
 			projectRoot = "";
 			targets = (
 				33A591A09B127AE7BDA5C8B2 /* SingDeck */,
+				D0F300000000000000000001 /* SingDeckTests */,
 			);
 		};
 /* End PBXProject section */
@@ -761,6 +811,12 @@
 				D0D005000000000000000001 /* Geo in Resources */,
 				D0D005000000000000000002 /* Core in Resources */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0F300000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
@@ -867,6 +923,77 @@
 				D0D00200000000000000000A /* GeoResourceDownloader.swift in Sources */,
 				D0D00200000000000000000B /* DNSOverrideSettingsStore.swift in Sources */,
 				D0D00200000000000000000C /* GeoResourceService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0F300000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			// 无宿主逻辑测试直接编译共享生产源，不启动 App 组合根。
+			files = (
+				19E54B2CD55EFEC6A21C66E6 /* AppInfo.swift in Sources */,
+				D30CF6FBE1B7932FEC59CBE6 /* SingBoxState.swift in Sources */,
+				4E9B952E73240951DAFA13D2 /* SingBoxError.swift in Sources */,
+				F4CDB9338F2E0E68D9193CDD /* SingBoxManaging.swift in Sources */,
+				E4C9703D815092B7D2A92847 /* FileStorage.swift in Sources */,
+				E2C53F0115A288F4F8335D73 /* SingBoxProcess.swift in Sources */,
+				57D1B53C5A95B2E16A8F2608 /* SingBoxConfig.swift in Sources */,
+				72736A5EF6BD6AED23A673B8 /* SingBoxLogReader.swift in Sources */,
+				58A71DB884460961CEE2DA00 /* SingBoxManager.swift in Sources */,
+				D0C002000000000000000001 /* SingBoxResidualProcessDetector.swift in Sources */,
+				816CE1FB323573623B286649 /* ProxyService.swift in Sources */,
+				9C81FAD0ECDC873499C50007 /* ConfigProfile.swift in Sources */,
+				FF90C156520A73A48A6BBBD7 /* ProfileError.swift in Sources */,
+				E4546340146B4EA99CA9BA27 /* ProfileManaging.swift in Sources */,
+				6E59EECCEF5C02234084371E /* ProfileService.swift in Sources */,
+				CFB1B39E42F0D19576919241 /* ClashAPI.swift in Sources */,
+				5218374B4455DB543DF5CA79 /* ProxyNode.swift in Sources */,
+				E251AE592ED3391A1E7AA3F1 /* TrafficStats.swift in Sources */,
+				9278CDBAD8479B3181CD78AC /* ConnectionInfo.swift in Sources */,
+				49997F00E02B64001B680977 /* ClashAPIError.swift in Sources */,
+				C3D60B875D6468214EAB51CE /* ClashAPIClientProtocol.swift in Sources */,
+				F7AB09A9BB24D6DAC4E37401 /* SingBoxAPIClient.swift in Sources */,
+				DFA8948CE2DF2A77F716B11B /* ClashAPIWebSocketClient.swift in Sources */,
+				E417B515DEFD217653B5C0B7 /* ClashAPIConfigurationLoader.swift in Sources */,
+				49EA05D03278678EE777D69D /* ClashAPIService.swift in Sources */,
+				A3B4C5D6E7F8091A2B3C4D5E /* SystemProxyError.swift in Sources */,
+				B4C5D6E7F8091A2B3C4D5E6F /* SystemProxy.swift in Sources */,
+				C5D6E7F8091A2B3C4D5E6F70 /* SystemProxyCommandRunner.swift in Sources */,
+				D6E7F8091A2B3C4D5E6F7081 /* SystemProxyConfigurationLoader.swift in Sources */,
+				E7F8091A2B3C4D5E6F708192 /* NetworksetupSystemProxyClient.swift in Sources */,
+				F8091A2B3C4D5E6F708192A3 /* SystemProxyService.swift in Sources */,
+				D0A001000000000000000005 /* LocalIPProvider.swift in Sources */,
+				D0A001000000000000000006 /* ProcessMemoryReader.swift in Sources */,
+				D0A001000000000000000007 /* SingBoxConfigurationInspector.swift in Sources */,
+				D0A001000000000000000008 /* DiagnosticsService.swift in Sources */,
+				D0B002000000000000000001 /* OverrideScript.swift in Sources */,
+				D0B002000000000000000002 /* OverrideError.swift in Sources */,
+				D0B002000000000000000003 /* JSONDocumentFormatter.swift in Sources */,
+				D0B002000000000000000004 /* OverridesService.swift in Sources */,
+				D0B002000000000000000005 /* OverrideExecutionService.swift in Sources */,
+				D0B002000000000000000006 /* RuntimeConfigurationService.swift in Sources */,
+				D0F002000000000000000001 /* RuntimeCatalogLoader.swift in Sources */,
+				D0E0C2A00000000000000001 /* ClashYAML.swift in Sources */,
+				D0E0C2A00000000000000002 /* ClashSubscriptionConverter.swift in Sources */,
+				D0D002000000000000000001 /* GeoResource.swift in Sources */,
+				D0D002000000000000000002 /* DNSOverrideSettings.swift in Sources */,
+				D0D002000000000000000003 /* GeoResourceError.swift in Sources */,
+				D0D002000000000000000004 /* DNSOverrideError.swift in Sources */,
+				D0D002000000000000000005 /* GeoResourceProviding.swift in Sources */,
+				D0D002000000000000000006 /* DNSServerURIParser.swift in Sources */,
+				D0D002000000000000000007 /* GeoResourceBinder.swift in Sources */,
+				D0D002000000000000000008 /* DNSConfigurationBuilder.swift in Sources */,
+				D0D00200000000000000000D /* IPCIDRValidator.swift in Sources */,
+				D0D002000000000000000009 /* GeoResourceManifestStore.swift in Sources */,
+				D0D00200000000000000000A /* GeoResourceDownloader.swift in Sources */,
+				D0D00200000000000000000B /* DNSOverrideSettingsStore.swift in Sources */,
+				D0D00200000000000000000C /* GeoResourceService.swift in Sources */,
+				D0F302000000000000000001 /* TestSupport.swift in Sources */,
+				D0F302000000000000000002 /* ServiceInjectionTests.swift in Sources */,
+				D0F302000000000000000003 /* RuntimeCatalogLoaderTests.swift in Sources */,
+				D0F302000000000000000004 /* SingBoxProcessStateTests.swift in Sources */,
+				D0F302000000000000000005 /* DNSConfigurationBuilderTests.swift in Sources */,
+				D0F302000000000000000006 /* ClashSubscriptionConverterTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1032,6 +1159,36 @@
 			};
 			name = Release;
 		};
+		D0F300000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@loader_path/../Frameworks", "@executable_path/../Frameworks");
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.zhongmingchun.SingDeckTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "";
+			};
+			name = Debug;
+		};
+		D0F300000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@loader_path/../Frameworks", "@executable_path/../Frameworks");
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.zhongmingchun.SingDeckTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1049,6 +1206,15 @@
 			buildConfigurations = (
 				A3FD2624D90AA76C1E18FB70 /* Debug */,
 				CB4CAEBFF1A865FD02635BC0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D0F300000000000000000009 /* Build configuration list for PBXNativeTarget "SingDeckTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D0F300000000000000000007 /* Debug */,
+				D0F300000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
