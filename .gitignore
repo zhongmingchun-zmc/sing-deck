@@ -15,3 +15,6 @@ xcuserdata/
 # Swift Package Manager（为后续可能的本地脚本预留）
 .build/
 .swiftpm/
+
+.codeflicker/
+.idea/

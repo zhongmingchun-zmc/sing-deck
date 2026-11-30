@@ -4,6 +4,7 @@ import SwiftUI
 struct StatusBadge: View {
     enum Style {
         case inactive
+        case info
         case positive
         case warning
         case negative
@@ -12,6 +13,8 @@ struct StatusBadge: View {
             switch self {
             case .inactive:
                 return .appInactive
+            case .info:
+                return .appInfo
             case .positive:
                 return .appPositive
             case .warning:
@@ -32,12 +35,13 @@ struct StatusBadge: View {
                 .frame(width: 7, height: 7)
             Text(label)
                 .font(.appBadge)
-                .foregroundStyle(Color.appSecondaryText)
+                .foregroundStyle(Color.appPrimaryText)
+                .lineLimit(1)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .background(Capsule().fill(Color.appSurface))
-        .overlay(Capsule().strokeBorder(Color.appSeparator, lineWidth: 1))
+        .background(Capsule().fill(style.color.opacity(0.1)))
+        .overlay(Capsule().strokeBorder(style.color.opacity(0.28), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }

@@ -1,0 +1,55 @@
+{
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 2081
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "selector",
+      "tag": "proxy",
+      "outbounds": [
+        "direct"
+      ],
+      "default": "direct"
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "dns": {
+    "servers": [
+      {
+        "type": "udp",
+        "tag": "legacy-dns",
+        "server": "9.9.9.9",
+        "server_port": 53
+      }
+    ],
+    "rules": [
+      {
+        "domain_suffix": [
+          ".legacy"
+        ],
+        "action": "route",
+        "server": "legacy-dns"
+      }
+    ],
+    "final": "legacy-dns"
+  },
+  "route": {
+    "rule_set": [
+      {
+        "type": "remote",
+        "tag": "geosite-geolocation-!cn",
+        "format": "binary",
+        "url": "https://example.com/geosite-geolocation-!cn.srs"
+      }
+    ],
+    "final": "proxy"
+  }
+}

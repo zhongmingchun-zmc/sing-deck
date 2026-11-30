@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SingDeck Dashboard — 字体系统审计</title>
+<style>
+  :root {
+    --bg: #f3f3f5;
+    --panel: #fbfbfd;
+    --panel-strong: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --faint: #98989d;
+    --line: #d8d8de;
+    --line-soft: #e7e7ec;
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, .09);
+    --warn: #c93400;
+    --warn-soft: rgba(201, 52, 0, .07);
+    --seg-track: #e9e9ee;
+    --ok: #1d7f4e;
+    --mono: "SF Mono", ui-monospace, "Menlo", "Cascadia Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --r: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--bg); }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 56px 44px 88px;
+  }
+
+  .topline {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .04em;
+  }
+
+  .topline b { color: var(--ink); font-weight: 600; }
+
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, .8fr);
+    gap: 56px;
+    align-items: end;
+    padding: 52px 0 44px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(34px, 4.2vw, 52px);
+    line-height: 1.12;
+    letter-spacing: -.035em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .lede {
+    margin: 22px 0 0;
+    max-width: 34em;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+
+  .stat {
+    padding: 16px 18px 14px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .stat strong {
+    display: block;
+    font-size: 28px;
+    line-height: 1.1;
+    letter-spacing: -.03em;
+    font-weight: 600;
+  }
+
+  .stat span {
+    display: block;
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .stat.is-warn strong { color: var(--warn); }
+  .stat.is-accent strong { color: var(--accent); }
+
+  section { padding: 46px 0 0; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.3;
+    letter-spacing: -.02em;
+    font-weight: 600;
+  }
+
+  .section-note {
+    color: var(--faint);
+    font-size: 11px;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    margin-top: 22px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+
+  .compare-panel {
+    background: var(--panel);
+    padding: 20px;
+  }
+
+  .compare-panel.after { background: var(--panel-strong); }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .panel-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .01em;
+  }
+
+  .panel-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--faint);
+  }
+
+  .tag-warn { color: var(--warn); }
+  .tag-ok { color: var(--ok); }
+
+  .mini-row {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr .95fr .9fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .mini-card {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 11px;
+    background: rgba(255,255,255,.62);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mini-label {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .mini-value {
+    display: block;
+    color: var(--ink);
+    line-height: 1.05;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .v23 { font-size: 23px; font-weight: 600; }
+  .v18 { font-size: 18px; font-weight: 600; }
+  .v29 { font-size: 29px; font-weight: 600; }
+  .v24 { font-size: 24px; font-weight: 600; letter-spacing: -.04em; }
+  .v14 { font-size: 14px; font-weight: 600; }
+  .v11 { font-size: 11px; font-weight: 400; color: var(--muted); }
+
+  .mini-sub {
+    color: var(--faint);
+    font-size: 10px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .seg-track {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    background: var(--seg-track);
+    border-radius: 14px;
+  }
+
+  .seg-track span {
+    white-space: nowrap;
+    border-radius: 10px;
+    padding: 4px 18px;
+  }
+
+  .seg-track .seg-on {
+    color: #fff;
+    background: var(--warn);
+    font-weight: 600;
+  }
+
+  .seg-track .seg-off {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .seg-now span { font-size: 18px; }
+  .seg-next span { font-size: 14px; }
+  .seg-next span { padding-top: 5px; padding-bottom: 5px; }
+
+  .diagnosis {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--warn-soft);
+    color: #6b2b16;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .compare-panel.after .diagnosis {
+    background: var(--accent-soft);
+    color: #0b4f91;
+  }
+
+  .rule-list {
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+  }
+
+  .rule-list li {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .rule-list li::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-top: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .scale-wrap {
+    margin-top: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 31px,
+        rgba(29,29,31,.045) 31px,
+        rgba(29,29,31,.045) 32px
+      ),
+      var(--panel-strong);
+    overflow: hidden;
+  }
+
+  .scale-row {
+    display: grid;
+    grid-template-columns: 94px 150px 1fr 132px;
+    gap: 18px;
+    align-items: baseline;
+    padding: 17px 22px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .scale-row:last-child { border-bottom: 0; }
+
+  .scale-sample {
+    line-height: 1;
+    letter-spacing: -.02em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .scale-role {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .scale-desc {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .scale-meta {
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 10px;
+    text-align: right;
+    line-height: 1.5;
+  }
+
+  .s44 { font-size: 44px; letter-spacing: -1.2px; }
+  .s24 { font-size: 24px; letter-spacing: -.5px; }
+  .s18 { font-size: 18px; letter-spacing: -.25px; }
+  .s16 { font-size: 16px; letter-spacing: 0; }
+  .s14 { font-size: 14px; letter-spacing: 0; }
+  .s12 { font-size: 12px; letter-spacing: 0; }
+  .s11 { font-size: 11px; letter-spacing: 0; }
+  .s10 { font-size: 10px; letter-spacing: .02em; }
+
+  table {
+    width: 100%;
+    margin-top: 22px;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  th {
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .03em;
+    border-bottom-color: var(--line);
+  }
+
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  td.now { color: var(--warn); font-family: var(--mono); font-size: 11.5px; }
+  td.next { color: var(--accent); font-family: var(--mono); font-size: 11.5px; }
+  td.note { color: var(--muted); font-size: 12px; }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin-top: 22px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    overflow: hidden;
+  }
+
+  .step {
+    background: var(--panel);
+    padding: 20px;
+  }
+
+  .step-no {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: .04em;
+  }
+
+  .step h3 {
+    margin: 10px 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+  }
+
+  .step p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  .footer {
+    margin-top: 56px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 11px;
+    line-height: 1.6;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  @media (max-width: 900px) {
+    .page { padding: 36px 22px 64px; }
+    header { grid-template-columns: 1fr; gap: 30px; }
+    .compare { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+    .scale-row { grid-template-columns: 70px 1fr; }
+    .scale-desc, .scale-meta { grid-column: 2; }
+    .scale-meta { text-align: left; }
+    .mini-row { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113;
+      --panel: #19191c;
+      --panel-strong: #1d1d20;
+      --ink: #f5f5f7;
+      --muted: #a1a1a6;
+      --faint: #7c7c82;
+      --line: #303036;
+      --line-soft: #26262b;
+      --accent: #409cff;
+      --accent-soft: rgba(64,156,255,.12);
+      --warn: #ff8a5c;
+      --warn-soft: rgba(255,138,92,.09);
+      --ok: #5fd18b;
+      --seg-track: #2a2a2f;
+    }
+    .mini-card { background: rgba(255,255,255,.025); }
+    .scale-wrap {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0,
+          transparent 31px,
+          rgba(255,255,255,.035) 31px,
+          rgba(255,255,255,.035) 32px
+        ),
+        var(--panel-strong);
+    }
+    .diagnosis { color: #ffc7b3; }
+    .compare-panel.after .diagnosis { color: #b8d9ff; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="topline">
+    <span><b>SingDeck</b> / Dashboard 字体审计</span>
+    <span>2026-11-29 · 静态审阅</span>
+  </div>
+
+  <header>
+    <div>
+      <h1>不是字体太少，<br>是同一层级有<em>太多答案</em>。</h1>
+      <p class="lede">
+        仪表盘四个文件里出现了 16 个字号、19 种字号/字重组合。单个卡片看都成立，
+        放到一屏里就互相打架：同一行主值有 18、23、29 三种大小，控制行标题又突然跳到 18。
+        统一的关键不是换字体，而是把“角色”固定下来。
+      </p>
+    </div>
+    <div class="stats" aria-label="审计数据">
+      <div class="stat is-warn"><strong>16</strong><span>个不同字号<br>8–46 pt</span></div>
+      <div class="stat is-warn"><strong>19</strong><span>种字号/字重组合</span></div>
+      <div class="stat"><strong>4</strong><span>种字重<br>regular / medium / semibold / bold</span></div>
+      <div class="stat is-accent"><strong>0</strong><span>DesignSystem 中卡片标题、Caption、Footnote、Badge、MetricValue 的实际使用</span></div>
+    </div>
+  </header>
+
+  <section>
+    <div class="section-head">
+      <h2>01 / 第三行：同一行，四种主值</h2>
+      <span class="section-note">23 · 18 · 14 · 29 pt</span>
+    </div>
+
+    <div class="compare">
+      <div class="compare-panel">
+        <div class="panel-head">
+          <span class="panel-title">现在</span>
+          <span class="panel-tag tag-warn">3 个近似尺寸互不相让</span>
+        </div>
+        <div class="mini-row">
+          <div class="mini-card">
+            <span class="mini-label">内网 IP</span>
+            <span class="mini-value v23">192.168.1.23</span>
+            <span class="mini-sub">接口 en0</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">配置</span>
+            <span class="mini-value v18">节点配置</span>
+            <span class="mini-sub">active.json</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">服务状态</span>
+            <span class="mini-value v14">38 ms</span>
+            <span class="mini-sub">GitHub</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">内存信息</span>
+            <span class="mini-value v29">186 MB</span>
+            <span class="mini-sub">应用 + 内核</span>
+          </div>
+        </div>
+        <p class="diagnosis">
+          23 / 18 / 29 三个主值只差 5–11 pt，却分属三张卡；视线扫过去会不断重新校准。
+        </p>
+      </div>
+
+      <div class="compare-panel after">
+        <div class="panel-head">
+          <span class="panel-title">建议</span>
+          <span class="panel-tag tag-ok">指标卡统一 24 pt</span>
+        </div>
+        <div class="mini-row">
+          <div class="mini-card">
+            <span class="mini-label">内网 IP</span>
+            <span class="mini-value v24">192.168.1.23</span>
+            <span class="mini-sub">接口 en0</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">配置</span>
+            <span class="mini-value v18">节点配置</span>
+            <span class="mini-sub">active.json</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">服务状态</span>
+            <span class="mini-value v14">38 ms</span>
+            <span class="mini-sub">GitHub</span>
+          </div>
+          <div class="mini-card">
+            <span class="mini-label">内存信息</span>
+            <span class="mini-value v24">186 MB</span>
+            <span class="mini-sub">应用 + 内核</span>
+          </div>
+        </div>
+        <p class="diagnosis">
+          IP 与内存对齐到同一个 Metric 角色；配置保持 18 作为文本型卡片标题；服务状态保持列表行。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>02 / 第二行：标题 18，内容也 18</h2>
+      <span class="section-note">控制行比信息行更抢眼</span>
+    </div>
+
+    <div class="compare">
+      <div class="compare-panel">
+        <div class="panel-head">
+          <span class="panel-title">现在</span>
+          <span class="panel-tag tag-warn">标题与分段标签同为 18</span>
+        </div>
+        <div class="mini-card" style="gap:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:18px;font-weight:600;white-space:nowrap">出站模式</span>
+            <span class="seg-track seg-now">
+              <span class="seg-on">规则</span>
+              <span class="seg-off">全局</span>
+              <span class="seg-off">直连</span>
+            </span>
+          </div>
+          <div class="mini-sub" style="font-size:11px">控制卡标题与控件标签同字号，缺少层级。</div>
+        </div>
+        <p class="diagnosis">
+          第二行只有 72 pt 高，却用了全页最大的文字块；它比真正的数据更抢视线。
+        </p>
+      </div>
+
+      <div class="compare-panel after">
+        <div class="panel-head">
+          <span class="panel-title">建议</span>
+          <span class="panel-tag tag-ok">标题 16 / 标签 14</span>
+        </div>
+        <div class="mini-card" style="gap:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:16px;font-weight:600;white-space:nowrap">出站模式</span>
+            <span class="seg-track seg-next">
+              <span class="seg-on">规则</span>
+              <span class="seg-off">全局</span>
+              <span class="seg-off">直连</span>
+            </span>
+          </div>
+          <div class="mini-sub" style="font-size:11px">标题是标签，控件是操作；两者差一级。</div>
+        </div>
+        <p class="diagnosis">
+          控制行回到“卡片标题”层级，把视觉权重让给第一行状态和第三行数据。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>03 / 建议的 8 级字号</h2>
+      <span class="section-note">每个角色只对应一个尺寸</span>
+    </div>
+
+    <div class="scale-wrap">
+      <div class="scale-row">
+        <span class="scale-sample s44">Aa 44</span>
+        <span class="scale-role">Hero Metric</span>
+        <span class="scale-desc">上传/下载实时速率。仅此一处使用 44 pt。</span>
+        <span class="scale-meta">44 / 48 · semibold<br>tracking −1.2</span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-sample s24">Aa 24</span>
+        <span class="scale-role">Standard Metric</span>
+        <span class="scale-desc">内网 IP、内存总量、连接状态主值。指标卡共用。</span>
+        <span class="scale-meta">24 / 30 · semibold<br>tracking −0.5</span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-sample s18">Aa 18</span>
+        <span class="scale-role">Card Title</span>
+        <span class="scale-desc">配置名称、连接主身份等文本型主值。</span>
+        <span class="scale-meta">18 / 24 · semibold<br>tracking −0.25</span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-sample s16">Aa 16</span>
+        <span class="scale-role">Control Title</span>
+        <span class="scale-desc">出站模式、系统代理、虚拟网卡三张控制卡的标题。</span>
+        <span class="scale-meta">16 / 22 · semibold<br>tracking 0</span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-sample s14">Aa 14</span>
+        <span class="scale-role">Body / Row</span>
+        <span class="scale-desc">连接域名、策略组名称、服务延迟值、空状态标题。</span>
+        <span class="scale-meta">14 / 20 · regular / medium</span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-sample s12">Aa 12</span>
+        <span class="scale-role">Secondary</span>
+        <span class="scale-desc">卡片标签、单位、出站名、当前节点、文件名。</span>
+        <span class="scale-meta">12 / 18 · regular / medium</span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-sample s11">Aa 11</span>
+        <span class="scale-role">Metadata</span>
+        <span class="scale-desc">峰值、累计、模式提示、配置大小、百分比、延迟。</span>
+        <span class="scale-meta">11 / 16 · regular</span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-sample s10">Aa 10</span>
+        <span class="scale-role">Badge / Micro</span>
+        <span class="scale-desc">仅用于徽标和极小角标；不用来承载正文。</span>
+        <span class="scale-meta">10 / 14 · medium</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>04 / 角色映射</h2>
+      <span class="section-note">从 19 种组合收敛到 10 个角色</span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>界面元素</th>
+          <th>现在</th>
+          <th>建议</th>
+          <th>原因</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>卡片标签</td>
+          <td class="now">12 medium</td>
+          <td class="next">12 medium · secondary</td>
+          <td class="note">保持；它是全页最稳定的层级。</td>
+        </tr>
+        <tr>
+          <td>控制卡标题</td>
+          <td class="now">18 semibold</td>
+          <td class="next">16 semibold</td>
+          <td class="note">从“数据级”退回“标签级”，避免压过第一行。</td>
+        </tr>
+        <tr>
+          <td>分段控件文字</td>
+          <td class="now">18 regular / semibold</td>
+          <td class="next">14 regular / semibold</td>
+          <td class="note">控件文字不应与卡片标题同大。</td>
+        </tr>
+        <tr>
+          <td>流量速率</td>
+          <td class="now">46 semibold · scale 0.62</td>
+          <td class="next">44 semibold · scale ≥0.85</td>
+          <td class="note">46→44 差别不大；真正的问题是 0.62 会把同一个数字压到 28.5。</td>
+        </tr>
+        <tr>
+          <td>内网 IP / 内存</td>
+          <td class="now">23 / 29 semibold</td>
+          <td class="next">24 semibold</td>
+          <td class="note">两张指标卡对齐，第三行不再“高低起伏”。</td>
+        </tr>
+        <tr>
+          <td>配置名称</td>
+          <td class="now">18 semibold</td>
+          <td class="next">18 semibold</td>
+          <td class="note">保持；文本型主值可以比指标小一级。</td>
+        </tr>
+        <tr>
+          <td>连接域名 / 策略组名</td>
+          <td class="now">14 medium</td>
+          <td class="next">14 medium</td>
+          <td class="note">保持；列表行需要稳定、克制。</td>
+        </tr>
+        <tr>
+          <td>元数据</td>
+          <td class="now">10.5 regular</td>
+          <td class="next">11 regular</td>
+          <td class="note">中文在 10.5 pt 偏挤；11 pt 是正文下限。</td>
+        </tr>
+        <tr>
+          <td>卡片内边距</td>
+          <td class="now">16 / 18 混用</td>
+          <td class="next">16 统一</td>
+          <td class="note">顶部与底部卡片 18、控制与信息卡 16，会破坏行间对齐。</td>
+        </tr>
+        <tr>
+          <td>卡片标题行高</td>
+          <td class="now">20 / 22 / 26 混用</td>
+          <td class="next">24 统一</td>
+          <td class="note">同一屏四行卡片，标题基线应对齐。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>05 / 先做这三步</h2>
+      <span class="section-note">按收益/风险排序</span>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-no">STEP 01</div>
+        <h3>先改 4 个值</h3>
+        <p>
+          控制标题 18→16；分段文字 18→14；内网 IP 23→24；内存 29→24。
+          不改结构、不改数据，先把“同一层级”拉齐。
+        </p>
+      </div>
+      <div class="step">
+        <div class="step-no">STEP 02</div>
+        <h3>建 10 个语义 Token</h3>
+        <p>
+          在 AppTypography 里增加 dashboard 角色：heroMetric、standardMetric、
+          cardTitle、controlTitle、rowTitle、body、secondary、metadata、micro。
+        </p>
+      </div>
+      <div class="step">
+        <div class="step-no">STEP 03</div>
+        <h3>消掉 0.62 缩放</h3>
+        <p>
+          指标数字用固定宽度容器 + monospacedDigit，最低缩放收到 0.85；
+          长数字优先换行/缩单位，而不是把字号压到 28 pt。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    <span>示意图仅用于排版对照；数值与卡片内容为示例，不代表真实运行数据。</span>
+    <span>依据：DashboardView · DashboardOverviewCards · DashboardInfoCards · DashboardActivityCards · AppTypography</span>
+  </div>
+
+</div>
+</body>
+</html>

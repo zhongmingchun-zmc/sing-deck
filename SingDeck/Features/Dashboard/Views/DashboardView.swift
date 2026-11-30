@@ -1,42 +1,286 @@
 import SwiftUI
 
-/// 仪表盘：Phase 1 提供页面骨架，内核接入后展示真实状态与流量。
+/// 仪表盘：Prototype 单屏 12 栏布局，全部卡片在窗口内完整展示。
 struct DashboardView: View {
-    var body: some View {
-        PageContainer {
-            PageHeader(
-                title: AppSection.dashboard.title,
-                subtitle: AppSection.dashboard.subtitle
-            )
+    @ObservedObject var viewModel: DashboardViewModel
+    var onNavigate: (AppSection) -> Void = { _ in }
 
-            GroupBox {
-                HStack(spacing: AppMetrics.itemSpacing) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("sing-box 内核")
-                            .font(.appBody)
-                        Text("尚未接入内核进程")
-                            .font(.appCaption)
-                            .foregroundStyle(Color.appSecondaryText)
-                    }
-                    Spacer(minLength: AppMetrics.itemSpacing)
-                    StatusBadge(label: "未接入", style: .inactive)
+    @State private var isShowingLogs = false
+
+    var body: some View {
+        WorkspacePage(title: "仪表盘", trailing: { validationButton }) {
+            GeometryReader { geometry in
+                let layout = DashboardLayout(
+                    contentWidth: max(
+                        0,
+                        geometry.size.width
+                            - WorkspaceMetrics.horizontalPadding * 2
+                    ),
+                    availableHeight: geometry.size.height
+                )
+
+                dashboardGrid(layout)
+                    .padding(.horizontal, WorkspaceMetrics.horizontalPadding)
+                    .padding(.bottom, WorkspaceMetrics.contentBottomPadding)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            errorOverlay
+        }
+        .task {
+            viewModel.refreshDashboard()
+        }
+        .navigationTitle("")
+        .sheet(isPresented: $isShowingLogs) {
+            DashboardLogsSheet(viewModel: viewModel)
+        }
+    }
+
+    private var validationButton: some View {
+        Button {
+            viewModel.validateConfiguration()
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                validationColor.opacity(0.9),
+                                validationColor
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .shadow(
+                        color: validationColor.opacity(0.3),
+                        radius: 10,
+                        y: 5
+                    )
+
+                if viewModel.isValidating {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.white)
+                } else {
+                    Image(systemName: validationIcon)
+                        .font(.system(size: AppDashboardIcon.toolbarAction, weight: .bold))
+                        .foregroundStyle(.white)
                 }
-                .padding(.vertical, 4)
-                .frame(maxWidth: .infinity)
+            }
+            .frame(width: 44, height: 44)
+        }
+        .buttonStyle(.plain)
+        .disabled(!viewModel.canValidate)
+        .help("使用 sing-box 校验当前配置")
+        .contextMenu {
+            Button {
+                viewModel.refreshDashboard()
+            } label: {
+                Label("刷新概览", systemImage: "arrow.clockwise")
             }
 
-            EmptyStateView(
-                icon: "waveform.path.ecg",
-                title: "暂无运行数据",
-                message: "内核接入后，这里会展示当前节点、实时速率与累计流量。"
-            )
+            Button {
+                isShowingLogs = true
+            } label: {
+                Label("查看内核日志", systemImage: "terminal")
+            }
+
+            Divider()
+
+            Button {
+                onNavigate(.settings)
+            } label: {
+                Label("打开设置", systemImage: "gearshape")
+            }
         }
+    }
+
+    private func dashboardGrid(_ layout: DashboardLayout) -> some View {
+        VStack(spacing: layout.rowGap) {
+            HStack(spacing: layout.columnGap) {
+                ConnectionOverviewCard(viewModel: viewModel)
+                    .frame(width: layout.wideWidth, height: layout.squareHeight)
+
+                DashboardTrafficCard(
+                    direction: .upload,
+                    rateText: viewModel.uploadRateText,
+                    peakText: viewModel.peakUploadRateText,
+                    totalText: viewModel.uploadTotalText
+                )
+                .frame(width: layout.columnWidth, height: layout.squareHeight)
+
+                DashboardTrafficCard(
+                    direction: .download,
+                    rateText: viewModel.downloadRateText,
+                    peakText: viewModel.peakDownloadRateText,
+                    totalText: viewModel.downloadTotalText
+                )
+                .frame(width: layout.columnWidth, height: layout.squareHeight)
+            }
+
+            HStack(spacing: layout.columnGap) {
+                DashboardModeControlCard(viewModel: viewModel)
+                    .frame(width: layout.wideWidth, height: layout.controlHeight)
+
+                DashboardSystemProxyControlCard(
+                    viewModel: viewModel
+                )
+                .frame(width: layout.columnWidth, height: layout.controlHeight)
+
+                DashboardTunControlCard(
+                    viewModel: viewModel
+                )
+                .frame(width: layout.columnWidth, height: layout.controlHeight)
+            }
+
+            HStack(spacing: layout.columnGap) {
+                DashboardNetworkInfoCard(viewModel: viewModel)
+                    .frame(width: layout.columnWidth, height: layout.squareHeight)
+
+                DashboardConfigInfoCard(viewModel: viewModel, onNavigate: onNavigate)
+                    .frame(width: layout.columnWidth, height: layout.squareHeight)
+
+                DashboardServiceStatusCard(viewModel: viewModel)
+                    .frame(width: layout.columnWidth, height: layout.squareHeight)
+
+                DashboardMemoryInfoCard(viewModel: viewModel)
+                    .frame(width: layout.columnWidth, height: layout.squareHeight)
+            }
+
+            HStack(spacing: layout.columnGap) {
+                DashboardConnectionsPreviewCard(
+                    viewModel: viewModel,
+                    onNavigate: onNavigate
+                )
+                .frame(width: layout.wideWidth, height: layout.bottomHeight)
+
+                DashboardProxyGroupOverviewCard(
+                    viewModel: viewModel,
+                    onNavigate: onNavigate
+                )
+                .frame(width: layout.wideWidth, height: layout.bottomHeight)
+            }
+        }
+        .frame(width: layout.contentWidth, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var errorOverlay: some View {
+        if let message = viewModel.displayedErrorMessage {
+            ErrorBanner(
+                title: "内核 / 配置错误",
+                message: message,
+                usesLiquidGlass: true
+            )
+            .frame(maxWidth: 680)
+            .padding(.horizontal, WorkspaceMetrics.horizontalPadding)
+            .padding(.bottom, 18)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let apiMessage = viewModel.apiErrorMessage {
+            ErrorBanner(
+                title: "实时数据连接失败",
+                message: apiMessage,
+                actionTitle: "重新连接",
+                action: viewModel.reconnectAPI,
+                usesLiquidGlass: true
+            )
+            .frame(maxWidth: 680)
+            .padding(.horizontal, WorkspaceMetrics.horizontalPadding)
+            .padding(.bottom, 18)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let modeMessage = viewModel.modeErrorMessage {
+            ErrorBanner(
+                title: "出站模式切换失败",
+                message: modeMessage,
+                usesLiquidGlass: true
+            )
+            .frame(maxWidth: 680)
+            .padding(.horizontal, WorkspaceMetrics.horizontalPadding)
+            .padding(.bottom, 18)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let proxyMessage = viewModel.systemProxyError {
+            ErrorBanner(
+                title: "系统代理操作失败",
+                message: proxyMessage,
+                usesLiquidGlass: true
+            )
+            .frame(maxWidth: 680)
+            .padding(.horizontal, WorkspaceMetrics.horizontalPadding)
+            .padding(.bottom, 18)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    private var validationColor: Color {
+        switch viewModel.configValidationStyle {
+        case .positive:
+            return .appPositive
+        case .negative:
+            return .appNegative
+        case .warning:
+            return .appWarning
+        case .inactive, .info:
+            return .appTertiaryText
+        }
+    }
+
+    private var validationIcon: String {
+        switch viewModel.configValidationStyle {
+        case .positive:
+            return "checkmark"
+        case .negative:
+            return "xmark"
+        case .warning:
+            return "exclamationmark"
+        case .inactive, .info:
+            return "checkmark"
+        }
+    }
+}
+
+/// 固定高度布局：所有行的高度总和严格等于可用内容高度。
+private struct DashboardLayout {
+    let contentWidth: CGFloat
+    let columnWidth: CGFloat
+    let squareHeight: CGFloat
+    let wideWidth: CGFloat
+    let columnGap: CGFloat
+    let rowGap: CGFloat
+
+    let controlHeight: CGFloat
+    let bottomHeight: CGFloat
+
+    init(contentWidth: CGFloat, availableHeight: CGFloat) {
+        rowGap = DashboardCardMetrics.gap
+        self.contentWidth = contentWidth
+
+        columnGap = rowGap
+        squareHeight = DashboardCardMetrics.squareSide
+        columnWidth = max(
+            0,
+            (contentWidth - columnGap * 3) / 4
+        )
+        wideWidth = columnWidth * 2 + columnGap
+        controlHeight = PageLayoutMetrics.cardHeight
+
+        let rowsHeight = max(
+            0,
+            availableHeight
+                - WorkspaceMetrics.contentBottomPadding
+                - rowGap * 3
+        )
+        bottomHeight = max(
+            0,
+            rowsHeight - squareHeight * 2 - controlHeight
+        )
     }
 }
 
 struct DashboardView_Previews: PreviewProvider {
     static var previews: some View {
-        DashboardView()
-            .frame(width: 760, height: 520)
+        let appState = AppState()
+        DashboardView(viewModel: appState.dashboardViewModel)
+            .frame(width: 921, height: 800)
     }
 }

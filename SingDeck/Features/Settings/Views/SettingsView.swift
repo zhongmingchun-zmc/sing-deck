@@ -1,38 +1,66 @@
 import SwiftUI
 
-/// 设置：Phase 1 展示应用基础信息，系统代理与内核路径等在后续阶段接入。
+/// 设置页：Geo 资源管理与 DNS 覆写。两者都写入统一的运行时配置生成链路。
 struct SettingsView: View {
-    @EnvironmentObject private var appState: AppState
+    @ObservedObject var viewModel: SettingsViewModel
 
     var body: some View {
-        PageContainer {
-            PageHeader(
-                title: AppSection.settings.title,
-                subtitle: AppSection.settings.subtitle
-            )
+        WorkspacePage(title: "设置") {
+            ScrollView {
+                HStack(
+                    alignment: .top,
+                    spacing: SettingsLayoutMetrics.sectionSpacing
+                ) {
+                    GeoResourceSettingsSection(
+                        viewModel: viewModel,
+                        isExpanded: $viewModel.isGeoExpanded
+                    )
+                    .frame(width: SettingsLayoutMetrics.sectionWidth)
 
-            Form {
-                Section("应用信息") {
-                    LabeledContent("名称", value: appState.appInfo.name)
-                    LabeledContent("版本", value: appState.appInfo.versionDisplay)
-                    LabeledContent("标识符", value: appState.appInfo.bundleIdentifier)
+                    DNSOverrideSettingsSection(
+                        viewModel: viewModel,
+                        isExpanded: $viewModel.isDNSExpanded
+                    )
+                    .frame(width: SettingsLayoutMetrics.sectionWidth)
                 }
-
-                Section {
-                    Text("系统代理控制、内核路径与日志查看将在后续阶段接入。")
-                        .font(.appCaption)
-                        .foregroundStyle(Color.appSecondaryText)
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, WorkspaceMetrics.horizontalPadding)
+                .padding(.bottom, WorkspaceMetrics.contentBottomPadding)
             }
-            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
         }
-    }
-}
-
-struct SettingsView_Previews: PreviewProvider {
-    static var previews: some View {
-        SettingsView()
-            .environmentObject(AppState())
-            .frame(width: 760, height: 520)
+        .navigationTitle("")
+        .task {
+            await viewModel.load()
+        }
+        .onChange(of: viewModel.dnsEnabled) { _ in
+            viewModel.clearDNSFeedback()
+        }
+        .onChange(of: viewModel.dnsModeSelection) { _ in
+            viewModel.dnsInputDidChange()
+        }
+        .onChange(of: viewModel.fakeIPv4Range) { _ in
+            viewModel.dnsInputDidChange()
+        }
+        .onChange(of: viewModel.fakeIPv6Range) { _ in
+            viewModel.dnsInputDidChange()
+        }
+        .sheet(item: $viewModel.jsonPreview) { content in
+            JSONPreviewSheet(content: content)
+        }
+        .alert(
+            "操作失败",
+            isPresented: Binding(
+                get: { viewModel.errorMessage != nil },
+                set: { if !$0 { viewModel.clearError() } }
+            )
+        ) {
+            Button("好", role: .cancel) {
+                viewModel.clearError()
+            }
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
     }
 }

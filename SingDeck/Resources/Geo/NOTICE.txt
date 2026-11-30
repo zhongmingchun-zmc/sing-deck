@@ -1,0 +1,22 @@
+SingDeck bundled Geo rule-set data
+==================================
+
+Files:
+- geosite-cn.srs
+- geosite-geolocation-!cn.srs
+- geosite-category-ads-all.srs
+- geoip-cn.srs
+
+Source:
+- https://github.com/SagerNet/sing-geosite
+- https://github.com/SagerNet/sing-geoip
+
+Downloaded from the official SagerNet "rule-set" branch on 2026-11-29 UTC.
+
+License:
+- GPL-3.0
+- Copyright (C) 2022 nekohasekai <contact-sagernet@sekai.icu>
+
+These files are distributed as data resources with SingDeck. Their source
+repositories and license terms are identified here so downstream distributors
+can preserve the required notices and comply with GPL-3.0.

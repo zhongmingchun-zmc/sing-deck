@@ -17,8 +17,7 @@
 		A5D0EF3EE53B839FAD1DFD42 /* AppMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C9083B8C118A1EA232679C4 /* AppMetrics.swift */; };
 		EF6DD171E01107C7097C5F94 /* AppColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28B2CDDED63B0ED37B4BB2D0 /* AppColors.swift */; };
 		155F18DC822AF1337D775607 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FB70FB4D43E038E3784AC1 /* EmptyStateView.swift */; };
-		DD174CDE9E9DE7EF2CE03AE2 /* PageContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B53CC4C8F298D3C078058D7 /* PageContainer.swift */; };
-		C9E20721E11D79F462433196 /* PageHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B02BE8AF8B99B917F3C91AAB /* PageHeader.swift */; };
+		DD174CDE9E9DE7EF2CE03AE2 /* WorkspacePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B53CC4C8F298D3C078058D7 /* WorkspacePage.swift */; };
 		B363F9BB28D2B20240A7E9F2 /* StatusBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 099E33D73A4FFDCF6E1CBB01 /* StatusBadge.swift */; };
 		23E2EA753E0D996F4758A542 /* AppTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = C358757EEB8107F4EEA60624 /* AppTypography.swift */; };
 		45BA646EC353A55F73ED2F9E /* ConnectionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA3586A99D21E8C9BCBB13AA /* ConnectionsView.swift */; };
@@ -26,7 +25,86 @@
 		46F31D894AA913A9E3397F10 /* ProfilesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F6FB4E81689EE01EA075173 /* ProfilesView.swift */; };
 		05AD6B19E6DE435C8CACF9DA /* ProxiesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 738CFD3440C0CA28F07AFF9C /* ProxiesView.swift */; };
 		6D083ACFB3A35D628F33366A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98CA2CFD140D2AF96235BE84 /* SettingsView.swift */; };
+		D0E002000000000000000001 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E001000000000000000001 /* SettingsViewModel.swift */; };
+		D0E002000000000000000002 /* GeoResourceSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E001000000000000000002 /* GeoResourceSettingsSection.swift */; };
+		D0E002000000000000000003 /* DNSOverrideSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E001000000000000000003 /* DNSOverrideSettingsSection.swift */; };
 		5DDBF56ADE2A3FA417AF0D28 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DB7571B8334F5E7680A9B20 /* Assets.xcassets */; };
+		D30CF6FBE1B7932FEC59CBE6 /* SingBoxState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0082A2C2B7294A302D636FBA /* SingBoxState.swift */; };
+		4E9B952E73240951DAFA13D2 /* SingBoxError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A08956F81A76BAC5289B124B /* SingBoxError.swift */; };
+		F4CDB9338F2E0E68D9193CDD /* SingBoxManaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = D94367523CF8564D43901253 /* SingBoxManaging.swift */; };
+		E4C9703D815092B7D2A92847 /* FileStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4798FF33910AE45CEBABBB /* FileStorage.swift */; };
+		E2C53F0115A288F4F8335D73 /* SingBoxProcess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A7B68CB87111B01289A794 /* SingBoxProcess.swift */; };
+		57D1B53C5A95B2E16A8F2608 /* SingBoxConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91939A081605C90358E93DBC /* SingBoxConfig.swift */; };
+		72736A5EF6BD6AED23A673B8 /* SingBoxLogReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AED74BDF1800C389DFB7E3C /* SingBoxLogReader.swift */; };
+		58A71DB884460961CEE2DA00 /* SingBoxManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FCD9ADB06DA8985305A491C /* SingBoxManager.swift */; };
+		D0C002000000000000000001 /* SingBoxResidualProcessDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C001000000000000000001 /* SingBoxResidualProcessDetector.swift */; };
+		816CE1FB323573623B286649 /* ProxyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25790B443C691401E0C50BB4 /* ProxyService.swift */; };
+		A56029B2A5F2493A4A0879F2 /* DashboardViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3725859BB9D038A15DA659CA /* DashboardViewModel.swift */; };
+		9C81FAD0ECDC873499C50007 /* ConfigProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEEBED49F35BF1B20F97DF1 /* ConfigProfile.swift */; };
+		FF90C156520A73A48A6BBBD7 /* ProfileError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BFEA2216D373FB493CD24C4 /* ProfileError.swift */; };
+		E4546340146B4EA99CA9BA27 /* ProfileManaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F5E30495A6C4948E00C1A4 /* ProfileManaging.swift */; };
+		6E59EECCEF5C02234084371E /* ProfileService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E84DB9C5E0BAFC4CAD1EE2A /* ProfileService.swift */; };
+		FB85C6F1273DD40A86A85284 /* ProfilesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC79272C10604D9530F77596 /* ProfilesViewModel.swift */; };
+		CFB1B39E42F0D19576919241 /* ClashAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8900B6E8B187092C337D9799 /* ClashAPI.swift */; };
+		5218374B4455DB543DF5CA79 /* ProxyNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B3DDE2256CD58CDCA5625C /* ProxyNode.swift */; };
+		E251AE592ED3391A1E7AA3F1 /* TrafficStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = C007B9AA54C3EEEF8B66617B /* TrafficStats.swift */; };
+		9278CDBAD8479B3181CD78AC /* ConnectionInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B58E8C4F904C4CBF4819EB9 /* ConnectionInfo.swift */; };
+		49997F00E02B64001B680977 /* ClashAPIError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A45ED57900BA0700B137851F /* ClashAPIError.swift */; };
+		166B016DD2BF4510BB90B20F /* AppSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 457C8E99A70E4D79A3AE909E /* AppSurface.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* AppControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* AppControls.swift */; };
+		F1A2B3C4D5E6F708192A3B4C /* SettingsComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A2B3C4D5E6F708192A3B4D /* SettingsComponents.swift */; };
+		73CBE7829521488EA8B77DD1 /* SectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D190A9CB9B7F4C44A19F62D5 /* SectionHeader.swift */; };
+		312A06F57A4644FAA2C6013C /* ErrorBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73C350641CE4CFD80C88D8F /* ErrorBanner.swift */; };
+		C3D60B875D6468214EAB51CE /* ClashAPIClientProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7BB705429250C52C92DDF65 /* ClashAPIClientProtocol.swift */; };
+		F7AB09A9BB24D6DAC4E37401 /* SingBoxAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CB5D9917C90994B15B4242E /* SingBoxAPIClient.swift */; };
+		DFA8948CE2DF2A77F716B11B /* ClashAPIWebSocketClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A892FC8B7F34B66417ABAC09 /* ClashAPIWebSocketClient.swift */; };
+		E417B515DEFD217653B5C0B7 /* ClashAPIConfigurationLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFC874DB3B44C35BCF821704 /* ClashAPIConfigurationLoader.swift */; };
+		49EA05D03278678EE777D69D /* ClashAPIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02329BA3821ABA46093D15B /* ClashAPIService.swift */; };
+		4625FE6F998C5F3CED61C26F /* StatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9185A339996A66944B04B2A /* StatCard.swift */; };
+		2942152F6AF75D1315A23350 /* ProxiesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C4833ED9F356F3CA05E9A2 /* ProxiesViewModel.swift */; };
+		D969E283BF89CCB583205E38 /* ConnectionsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE21AA716C35C210F60E183A /* ConnectionsViewModel.swift */; };
+		A3B4C5D6E7F8091A2B3C4D5E /* SystemProxyError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A4B5C6D7E8F9012A3B4C5D6 /* SystemProxyError.swift */; };
+		B4C5D6E7F8091A2B3C4D5E6F /* SystemProxy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5C6D7E8F9012A3B4C5D6E7 /* SystemProxy.swift */; };
+		C5D6E7F8091A2B3C4D5E6F70 /* SystemProxyCommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C6D7E8F9012A3B4C5D6E7F8 /* SystemProxyCommandRunner.swift */; };
+		D6E7F8091A2B3C4D5E6F7081 /* SystemProxyConfigurationLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D7E8F9012A3B4C5D6E7F809 /* SystemProxyConfigurationLoader.swift */; };
+		E7F8091A2B3C4D5E6F708192 /* NetworksetupSystemProxyClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8F9012A3B4C5D6E7F8091A /* NetworksetupSystemProxyClient.swift */; };
+		F8091A2B3C4D5E6F708192A3 /* SystemProxyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9012A3B4C5D6E7F8091A2B /* SystemProxyService.swift */; };
+		D0A001000000000000000001 /* TrafficChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000001 /* TrafficChart.swift */; };
+		D0A001000000000000000002 /* DashboardOverviewCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000002 /* DashboardOverviewCards.swift */; };
+		D0A001000000000000000003 /* DashboardInfoCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000003 /* DashboardInfoCards.swift */; };
+		D0A001000000000000000004 /* DashboardActivityCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000004 /* DashboardActivityCards.swift */; };
+		D0A001000000000000000005 /* LocalIPProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000005 /* LocalIPProvider.swift */; };
+		D0A001000000000000000006 /* ProcessMemoryReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000006 /* ProcessMemoryReader.swift */; };
+		D0A001000000000000000007 /* SingBoxConfigurationInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000007 /* SingBoxConfigurationInspector.swift */; };
+		D0A001000000000000000008 /* DiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000008 /* DiagnosticsService.swift */; };
+		D0A001000000000000000009 /* ProxiesComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000009 /* ProxiesComponents.swift */; };
+		D0B002000000000000000001 /* OverrideScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000001 /* OverrideScript.swift */; };
+		D0B002000000000000000002 /* OverrideError.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000002 /* OverrideError.swift */; };
+		D0B002000000000000000003 /* JSONDocumentFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000003 /* JSONDocumentFormatter.swift */; };
+		D0B002000000000000000004 /* OverridesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000004 /* OverridesService.swift */; };
+		D0B002000000000000000005 /* OverrideExecutionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000005 /* OverrideExecutionService.swift */; };
+		D0B002000000000000000006 /* RuntimeConfigurationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000006 /* RuntimeConfigurationService.swift */; };
+		D0B002000000000000000007 /* OverridesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000007 /* OverridesViewModel.swift */; };
+		D0B002000000000000000008 /* OverridesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000008 /* OverridesView.swift */; };
+		D0B002000000000000000009 /* OverrideComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000009 /* OverrideComponents.swift */; };
+		D0B00200000000000000000A /* PageActionComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00100000000000000000A /* PageActionComponents.swift */; };
+		D0B00200000000000000000B /* JSONPreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00100000000000000000B /* JSONPreviewSheet.swift */; };
+			D0E0C2A00000000000000001 /* ClashYAML.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E0C1A00000000000000001 /* ClashYAML.swift */; };
+			D0E0C2A00000000000000002 /* ClashSubscriptionConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E0C1A00000000000000002 /* ClashSubscriptionConverter.swift */; };
+		D0D002000000000000000001 /* GeoResource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000001 /* GeoResource.swift */; };
+		D0D002000000000000000002 /* DNSOverrideSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000002 /* DNSOverrideSettings.swift */; };
+		D0D002000000000000000003 /* GeoResourceError.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000003 /* GeoResourceError.swift */; };
+		D0D002000000000000000004 /* DNSOverrideError.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000004 /* DNSOverrideError.swift */; };
+		D0D002000000000000000005 /* GeoResourceProviding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000005 /* GeoResourceProviding.swift */; };
+		D0D002000000000000000006 /* DNSServerURIParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000006 /* DNSServerURIParser.swift */; };
+		D0D002000000000000000007 /* GeoResourceBinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000007 /* GeoResourceBinder.swift */; };
+		D0D002000000000000000008 /* DNSConfigurationBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000008 /* DNSConfigurationBuilder.swift */; };
+		D0D00200000000000000000D /* IPCIDRValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D00100000000000000000D /* IPCIDRValidator.swift */; };
+		D0D002000000000000000009 /* GeoResourceManifestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000009 /* GeoResourceManifestStore.swift */; };
+		D0D00200000000000000000A /* GeoResourceDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D00100000000000000000A /* GeoResourceDownloader.swift */; };
+		D0D00200000000000000000B /* DNSOverrideSettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D00100000000000000000B /* DNSOverrideSettingsStore.swift */; };
+		D0D00200000000000000000C /* GeoResourceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D00100000000000000000C /* GeoResourceService.swift */; };
+		D0D005000000000000000001 /* Geo in Resources */ = {isa = PBXBuildFile; fileRef = D0D004000000000000000001 /* Geo */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,8 +118,7 @@
 		8C9083B8C118A1EA232679C4 /* AppMetrics.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppMetrics.swift"; sourceTree = "<group>"; };
 		28B2CDDED63B0ED37B4BB2D0 /* AppColors.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppColors.swift"; sourceTree = "<group>"; };
 		C0FB70FB4D43E038E3784AC1 /* EmptyStateView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "EmptyStateView.swift"; sourceTree = "<group>"; };
-		8B53CC4C8F298D3C078058D7 /* PageContainer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "PageContainer.swift"; sourceTree = "<group>"; };
-		B02BE8AF8B99B917F3C91AAB /* PageHeader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "PageHeader.swift"; sourceTree = "<group>"; };
+		8B53CC4C8F298D3C078058D7 /* WorkspacePage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "WorkspacePage.swift"; sourceTree = "<group>"; };
 		099E33D73A4FFDCF6E1CBB01 /* StatusBadge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "StatusBadge.swift"; sourceTree = "<group>"; };
 		C358757EEB8107F4EEA60624 /* AppTypography.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppTypography.swift"; sourceTree = "<group>"; };
 		FA3586A99D21E8C9BCBB13AA /* ConnectionsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ConnectionsView.swift"; sourceTree = "<group>"; };
@@ -49,8 +126,87 @@
 		0F6FB4E81689EE01EA075173 /* ProfilesView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProfilesView.swift"; sourceTree = "<group>"; };
 		738CFD3440C0CA28F07AFF9C /* ProxiesView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProxiesView.swift"; sourceTree = "<group>"; };
 		98CA2CFD140D2AF96235BE84 /* SettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
+		D0E001000000000000000001 /* SettingsViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SettingsViewModel.swift"; sourceTree = "<group>"; };
+		D0E001000000000000000002 /* GeoResourceSettingsSection.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceSettingsSection.swift"; sourceTree = "<group>"; };
+		D0E001000000000000000003 /* DNSOverrideSettingsSection.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DNSOverrideSettingsSection.swift"; sourceTree = "<group>"; };
 		0DB7571B8334F5E7680A9B20 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		3B3D688586A0A53DD28C7E5E /* SingDeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SingDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0082A2C2B7294A302D636FBA /* SingBoxState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxState.swift"; sourceTree = "<group>"; };
+		A08956F81A76BAC5289B124B /* SingBoxError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxError.swift"; sourceTree = "<group>"; };
+		D94367523CF8564D43901253 /* SingBoxManaging.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxManaging.swift"; sourceTree = "<group>"; };
+		2D4798FF33910AE45CEBABBB /* FileStorage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "FileStorage.swift"; sourceTree = "<group>"; };
+		F1A7B68CB87111B01289A794 /* SingBoxProcess.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxProcess.swift"; sourceTree = "<group>"; };
+		91939A081605C90358E93DBC /* SingBoxConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxConfig.swift"; sourceTree = "<group>"; };
+		3AED74BDF1800C389DFB7E3C /* SingBoxLogReader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxLogReader.swift"; sourceTree = "<group>"; };
+		8FCD9ADB06DA8985305A491C /* SingBoxManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxManager.swift"; sourceTree = "<group>"; };
+		D0C001000000000000000001 /* SingBoxResidualProcessDetector.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxResidualProcessDetector.swift"; sourceTree = "<group>"; };
+		25790B443C691401E0C50BB4 /* ProxyService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProxyService.swift"; sourceTree = "<group>"; };
+		3725859BB9D038A15DA659CA /* DashboardViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DashboardViewModel.swift"; sourceTree = "<group>"; };
+		4FEEBED49F35BF1B20F97DF1 /* ConfigProfile.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ConfigProfile.swift"; sourceTree = "<group>"; };
+		6BFEA2216D373FB493CD24C4 /* ProfileError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProfileError.swift"; sourceTree = "<group>"; };
+		A1F5E30495A6C4948E00C1A4 /* ProfileManaging.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProfileManaging.swift"; sourceTree = "<group>"; };
+		9E84DB9C5E0BAFC4CAD1EE2A /* ProfileService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProfileService.swift"; sourceTree = "<group>"; };
+		AC79272C10604D9530F77596 /* ProfilesViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProfilesViewModel.swift"; sourceTree = "<group>"; };
+		8900B6E8B187092C337D9799 /* ClashAPI.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashAPI.swift"; sourceTree = "<group>"; };
+		27B3DDE2256CD58CDCA5625C /* ProxyNode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProxyNode.swift"; sourceTree = "<group>"; };
+		C007B9AA54C3EEEF8B66617B /* TrafficStats.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "TrafficStats.swift"; sourceTree = "<group>"; };
+		2B58E8C4F904C4CBF4819EB9 /* ConnectionInfo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ConnectionInfo.swift"; sourceTree = "<group>"; };
+		A45ED57900BA0700B137851F /* ClashAPIError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashAPIError.swift"; sourceTree = "<group>"; };
+		457C8E99A70E4D79A3AE909E /* AppSurface.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppSurface.swift"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5D /* AppControls.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AppControls.swift"; sourceTree = "<group>"; };
+		F1A2B3C4D5E6F708192A3B4D /* SettingsComponents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SettingsComponents.swift"; sourceTree = "<group>"; };
+		D190A9CB9B7F4C44A19F62D5 /* SectionHeader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SectionHeader.swift"; sourceTree = "<group>"; };
+		E73C350641CE4CFD80C88D8F /* ErrorBanner.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ErrorBanner.swift"; sourceTree = "<group>"; };
+		E7BB705429250C52C92DDF65 /* ClashAPIClientProtocol.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashAPIClientProtocol.swift"; sourceTree = "<group>"; };
+		4CB5D9917C90994B15B4242E /* SingBoxAPIClient.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxAPIClient.swift"; sourceTree = "<group>"; };
+		A892FC8B7F34B66417ABAC09 /* ClashAPIWebSocketClient.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashAPIWebSocketClient.swift"; sourceTree = "<group>"; };
+		FFC874DB3B44C35BCF821704 /* ClashAPIConfigurationLoader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashAPIConfigurationLoader.swift"; sourceTree = "<group>"; };
+		C02329BA3821ABA46093D15B /* ClashAPIService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashAPIService.swift"; sourceTree = "<group>"; };
+		C9185A339996A66944B04B2A /* StatCard.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "StatCard.swift"; sourceTree = "<group>"; };
+		D1C4833ED9F356F3CA05E9A2 /* ProxiesViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProxiesViewModel.swift"; sourceTree = "<group>"; };
+		AE21AA716C35C210F60E183A /* ConnectionsViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ConnectionsViewModel.swift"; sourceTree = "<group>"; };
+		3A4B5C6D7E8F9012A3B4C5D6 /* SystemProxyError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SystemProxyError.swift"; sourceTree = "<group>"; };
+		4B5C6D7E8F9012A3B4C5D6E7 /* SystemProxy.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SystemProxy.swift"; sourceTree = "<group>"; };
+		5C6D7E8F9012A3B4C5D6E7F8 /* SystemProxyCommandRunner.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SystemProxyCommandRunner.swift"; sourceTree = "<group>"; };
+		6D7E8F9012A3B4C5D6E7F809 /* SystemProxyConfigurationLoader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SystemProxyConfigurationLoader.swift"; sourceTree = "<group>"; };
+		7E8F9012A3B4C5D6E7F8091A /* NetworksetupSystemProxyClient.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "NetworksetupSystemProxyClient.swift"; sourceTree = "<group>"; };
+		8F9012A3B4C5D6E7F8091A2B /* SystemProxyService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SystemProxyService.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000001 /* TrafficChart.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "TrafficChart.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000002 /* DashboardOverviewCards.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DashboardOverviewCards.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000003 /* DashboardInfoCards.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DashboardInfoCards.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000004 /* DashboardActivityCards.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DashboardActivityCards.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000005 /* LocalIPProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "LocalIPProvider.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000006 /* ProcessMemoryReader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProcessMemoryReader.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000007 /* SingBoxConfigurationInspector.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "SingBoxConfigurationInspector.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000008 /* DiagnosticsService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DiagnosticsService.swift"; sourceTree = "<group>"; };
+		D0A002000000000000000009 /* ProxiesComponents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProxiesComponents.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000001 /* OverrideScript.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideScript.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000002 /* OverrideError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideError.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000003 /* JSONDocumentFormatter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "JSONDocumentFormatter.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000004 /* OverridesService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverridesService.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000005 /* OverrideExecutionService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideExecutionService.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000006 /* RuntimeConfigurationService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "RuntimeConfigurationService.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000007 /* OverridesViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverridesViewModel.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000008 /* OverridesView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverridesView.swift"; sourceTree = "<group>"; };
+		D0B001000000000000000009 /* OverrideComponents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideComponents.swift"; sourceTree = "<group>"; };
+		D0B00100000000000000000A /* PageActionComponents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "PageActionComponents.swift"; sourceTree = "<group>"; };
+		D0B00100000000000000000B /* JSONPreviewSheet.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "JSONPreviewSheet.swift"; sourceTree = "<group>"; };
+		D0E0C1A00000000000000001 /* ClashYAML.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashYAML.swift"; sourceTree = "<group>"; };
+		D0E0C1A00000000000000002 /* ClashSubscriptionConverter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashSubscriptionConverter.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000001 /* GeoResource.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResource.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000002 /* DNSOverrideSettings.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DNSOverrideSettings.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000003 /* GeoResourceError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceError.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000004 /* DNSOverrideError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DNSOverrideError.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000005 /* GeoResourceProviding.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceProviding.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000006 /* DNSServerURIParser.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DNSServerURIParser.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000007 /* GeoResourceBinder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceBinder.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000008 /* DNSConfigurationBuilder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DNSConfigurationBuilder.swift"; sourceTree = "<group>"; };
+		D0D00100000000000000000D /* IPCIDRValidator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "IPCIDRValidator.swift"; sourceTree = "<group>"; };
+		D0D001000000000000000009 /* GeoResourceManifestStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceManifestStore.swift"; sourceTree = "<group>"; };
+		D0D00100000000000000000A /* GeoResourceDownloader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceDownloader.swift"; sourceTree = "<group>"; };
+		D0D00100000000000000000B /* DNSOverrideSettingsStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DNSOverrideSettingsStore.swift"; sourceTree = "<group>"; };
+		D0D00100000000000000000C /* GeoResourceService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceService.swift"; sourceTree = "<group>"; };
+		D0D004000000000000000001 /* Geo */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Geo; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -89,6 +245,16 @@
 			isa = PBXGroup;
 			children = (
 				3298B7D410E9D0D169156570 /* AppInfo.swift */,
+				0082A2C2B7294A302D636FBA /* SingBoxState.swift */,
+				4FEEBED49F35BF1B20F97DF1 /* ConfigProfile.swift */,
+				D0B001000000000000000001 /* OverrideScript.swift */,
+				8900B6E8B187092C337D9799 /* ClashAPI.swift */,
+				27B3DDE2256CD58CDCA5625C /* ProxyNode.swift */,
+				C007B9AA54C3EEEF8B66617B /* TrafficStats.swift */,
+				2B58E8C4F904C4CBF4819EB9 /* ConnectionInfo.swift */,
+				4B5C6D7E8F9012A3B4C5D6E7 /* SystemProxy.swift */,
+				D0D001000000000000000001 /* GeoResource.swift */,
+				D0D001000000000000000002 /* DNSOverrideSettings.swift */,
 			);
 			path = "Models";
 			sourceTree = "<group>";
@@ -97,6 +263,9 @@
 			isa = PBXGroup;
 			children = (
 				55E15E5CE1D91BA1D8A39394 /* Models */,
+				8F5B3E832DDE874EE97A3F84 /* Errors */,
+				8B958FB70B6EF96989F63E23 /* Protocols */,
+				D0B003000000000000000001 /* Utilities */,
 			);
 			path = "Core";
 			sourceTree = "<group>";
@@ -120,10 +289,18 @@
 		30571688CFC53C8BEDF1DDEB /* Components */ = {
 			isa = PBXGroup;
 			children = (
-				8B53CC4C8F298D3C078058D7 /* PageContainer.swift */,
-				B02BE8AF8B99B917F3C91AAB /* PageHeader.swift */,
+				457C8E99A70E4D79A3AE909E /* AppSurface.swift */,
+				A1B2C3D4E5F60718293A4B5D /* AppControls.swift */,
+				D0B00100000000000000000A /* PageActionComponents.swift */,
+				D0B00100000000000000000B /* JSONPreviewSheet.swift */,
+				F1A2B3C4D5E6F708192A3B4D /* SettingsComponents.swift */,
+				D190A9CB9B7F4C44A19F62D5 /* SectionHeader.swift */,
+				E73C350641CE4CFD80C88D8F /* ErrorBanner.swift */,
+				8B53CC4C8F298D3C078058D7 /* WorkspacePage.swift */,
 				C0FB70FB4D43E038E3784AC1 /* EmptyStateView.swift */,
 				099E33D73A4FFDCF6E1CBB01 /* StatusBadge.swift */,
+				C9185A339996A66944B04B2A /* StatCard.swift */,
+				D0A002000000000000000001 /* TrafficChart.swift */,
 			);
 			path = "Components";
 			sourceTree = "<group>";
@@ -143,6 +320,7 @@
 			isa = PBXGroup;
 			children = (
 				83259567DD294E30DB9FAA91 /* DashboardView.swift */,
+				D0A003000000000000000001 /* Components */,
 			);
 			path = "Views";
 			sourceTree = "<group>";
@@ -151,6 +329,7 @@
 			isa = PBXGroup;
 			children = (
 				A64C0B97424A0BBFCD6FCCEF /* Views */,
+				0081FEA7631DD184329D5E73 /* ViewModels */,
 			);
 			path = "Dashboard";
 			sourceTree = "<group>";
@@ -167,6 +346,7 @@
 			isa = PBXGroup;
 			children = (
 				B1354CBCAF86DBA3E2D4DA42 /* Views */,
+				4B6716BB49C5538242B61A48 /* ViewModels */,
 			);
 			path = "Profiles";
 			sourceTree = "<group>";
@@ -175,6 +355,7 @@
 			isa = PBXGroup;
 			children = (
 				738CFD3440C0CA28F07AFF9C /* ProxiesView.swift */,
+				D0A002000000000000000009 /* ProxiesComponents.swift */,
 			);
 			path = "Views";
 			sourceTree = "<group>";
@@ -183,6 +364,7 @@
 			isa = PBXGroup;
 			children = (
 				0CEFC6355C7DF385E053C6A2 /* Views */,
+				7328F5F06B962CC55F55A81C /* ViewModels */,
 			);
 			path = "Proxies";
 			sourceTree = "<group>";
@@ -199,6 +381,7 @@
 			isa = PBXGroup;
 			children = (
 				9CE3C6E7454915054C67D0F7 /* Views */,
+				F0BD735B4E333E5684A9B824 /* ViewModels */,
 			);
 			path = "Connections";
 			sourceTree = "<group>";
@@ -207,14 +390,25 @@
 			isa = PBXGroup;
 			children = (
 				98CA2CFD140D2AF96235BE84 /* SettingsView.swift */,
+				D0E003000000000000000001 /* Components */,
 			);
 			path = "Views";
+			sourceTree = "<group>";
+		};
+		D0E003000000000000000001 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				D0E001000000000000000002 /* GeoResourceSettingsSection.swift */,
+				D0E001000000000000000003 /* DNSOverrideSettingsSection.swift */,
+			);
+			path = "Components";
 			sourceTree = "<group>";
 		};
 		2C3495591E10CB2A6AB17552 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
 				4D4465B2102BA528B43EFC84 /* Views */,
+				64A89194E36C1BEFB60DA5C7 /* ViewModels */,
 			);
 			path = "Settings";
 			sourceTree = "<group>";
@@ -224,6 +418,7 @@
 			children = (
 				F1EB4C128DD3C7054B08640B /* Dashboard */,
 				F5799AD07040D5BC243DC401 /* Profiles */,
+				D0B003000000000000000002 /* Overrides */,
 				B2B3B7CB3FB9AF03A0A26067 /* Proxies */,
 				2D60AC59A720C41DF6459548 /* Connections */,
 				2C3495591E10CB2A6AB17552 /* Settings */,
@@ -235,6 +430,7 @@
 			isa = PBXGroup;
 			children = (
 				0DB7571B8334F5E7680A9B20 /* Assets.xcassets */,
+				D0D004000000000000000001 /* Geo */,
 			);
 			path = "Resources";
 			sourceTree = "<group>";
@@ -246,6 +442,8 @@
 				35D315DEBBF45F223B169A61 /* Core */,
 				88F6051D365956F1766DE80E /* DesignSystem */,
 				984D844B917CCD4C29DE2A97 /* Features */,
+				6EE67047A4B2648DDBB08231 /* Services */,
+				8581BD7CD37E12A3D8FC199B /* Infrastructure */,
 				887A6F90336FF23D95C3914B /* Resources */,
 			);
 			path = "SingDeck";
@@ -265,6 +463,234 @@
 				F6C407EB0FE09A836E68A1DE /* SingDeck */,
 				CFCC668EB14E2E496022927C /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		8F5B3E832DDE874EE97A3F84 /* Errors */ = {
+			isa = PBXGroup;
+			children = (
+				A08956F81A76BAC5289B124B /* SingBoxError.swift */,
+				6BFEA2216D373FB493CD24C4 /* ProfileError.swift */,
+				D0B001000000000000000002 /* OverrideError.swift */,
+				A45ED57900BA0700B137851F /* ClashAPIError.swift */,
+				3A4B5C6D7E8F9012A3B4C5D6 /* SystemProxyError.swift */,
+				D0D001000000000000000003 /* GeoResourceError.swift */,
+				D0D001000000000000000004 /* DNSOverrideError.swift */,
+			);
+			path = "Errors";
+			sourceTree = "<group>";
+		};
+		8B958FB70B6EF96989F63E23 /* Protocols */ = {
+			isa = PBXGroup;
+			children = (
+				D94367523CF8564D43901253 /* SingBoxManaging.swift */,
+				A1F5E30495A6C4948E00C1A4 /* ProfileManaging.swift */,
+				E7BB705429250C52C92DDF65 /* ClashAPIClientProtocol.swift */,
+				D0D001000000000000000005 /* GeoResourceProviding.swift */,
+			);
+			path = "Protocols";
+			sourceTree = "<group>";
+		};
+		D0B003000000000000000001 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				D0B001000000000000000003 /* JSONDocumentFormatter.swift */,
+			);
+			path = "Utilities";
+			sourceTree = "<group>";
+		};
+		D0B003000000000000000002 /* Overrides */ = {
+			isa = PBXGroup;
+			children = (
+				D0B003000000000000000003 /* Views */,
+				D0B003000000000000000004 /* ViewModels */,
+			);
+			path = "Overrides";
+			sourceTree = "<group>";
+		};
+		D0B003000000000000000003 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				D0B001000000000000000008 /* OverridesView.swift */,
+				D0B001000000000000000009 /* OverrideComponents.swift */,
+			);
+			path = "Views";
+			sourceTree = "<group>";
+		};
+		D0B003000000000000000004 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				D0B001000000000000000007 /* OverridesViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		0081FEA7631DD184329D5E73 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				3725859BB9D038A15DA659CA /* DashboardViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		64A89194E36C1BEFB60DA5C7 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				D0E001000000000000000001 /* SettingsViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		6EE67047A4B2648DDBB08231 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				25790B443C691401E0C50BB4 /* ProxyService.swift */,
+				9E84DB9C5E0BAFC4CAD1EE2A /* ProfileService.swift */,
+				D0B001000000000000000004 /* OverridesService.swift */,
+				D0B001000000000000000005 /* OverrideExecutionService.swift */,
+				D0B001000000000000000006 /* RuntimeConfigurationService.swift */,
+				C02329BA3821ABA46093D15B /* ClashAPIService.swift */,
+				8F9012A3B4C5D6E7F8091A2B /* SystemProxyService.swift */,
+				D0A002000000000000000008 /* DiagnosticsService.swift */,
+				D0D00100000000000000000C /* GeoResourceService.swift */,
+			);
+			path = "Services";
+			sourceTree = "<group>";
+		};
+		CD421FE4CB59FCE222804E31 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				2D4798FF33910AE45CEBABBB /* FileStorage.swift */,
+				D0D00100000000000000000B /* DNSOverrideSettingsStore.swift */,
+			);
+			path = "Storage";
+			sourceTree = "<group>";
+		};
+		AD6928F13368F85C705E40CE /* SingBox */ = {
+			isa = PBXGroup;
+			children = (
+				F1A7B68CB87111B01289A794 /* SingBoxProcess.swift */,
+				91939A081605C90358E93DBC /* SingBoxConfig.swift */,
+				3AED74BDF1800C389DFB7E3C /* SingBoxLogReader.swift */,
+				8FCD9ADB06DA8985305A491C /* SingBoxManager.swift */,
+				D0C001000000000000000001 /* SingBoxResidualProcessDetector.swift */,
+				D0A002000000000000000007 /* SingBoxConfigurationInspector.swift */,
+			);
+			path = "SingBox";
+			sourceTree = "<group>";
+		};
+		8581BD7CD37E12A3D8FC199B /* Infrastructure */ = {
+			isa = PBXGroup;
+			children = (
+				AD6928F13368F85C705E40CE /* SingBox */,
+				9012A3B4C5D6E7F8091A2B3C /* SystemProxy */,
+				CD421FE4CB59FCE222804E31 /* Storage */,
+				09ABC8BD270630F751C08631 /* API */,
+				D0E0C1B00000000000000001 /* Clash */,
+				D0A004000000000000000001 /* Network */,
+				D0A004000000000000000002 /* System */,
+				D0D003000000000000000001 /* Config */,
+				D0D003000000000000000002 /* Geo */,
+			);
+			path = "Infrastructure";
+			sourceTree = "<group>";
+		};
+		D0E0C1B00000000000000001 /* Clash */ = {
+			isa = PBXGroup;
+			children = (
+				D0E0C1A00000000000000001 /* ClashYAML.swift */,
+				D0E0C1A00000000000000002 /* ClashSubscriptionConverter.swift */,
+			);
+			path = "Clash";
+			sourceTree = "<group>";
+		};
+		9012A3B4C5D6E7F8091A2B3C /* SystemProxy */ = {
+			isa = PBXGroup;
+			children = (
+				5C6D7E8F9012A3B4C5D6E7F8 /* SystemProxyCommandRunner.swift */,
+				7E8F9012A3B4C5D6E7F8091A /* NetworksetupSystemProxyClient.swift */,
+				6D7E8F9012A3B4C5D6E7F809 /* SystemProxyConfigurationLoader.swift */,
+			);
+			path = "SystemProxy";
+			sourceTree = "<group>";
+		};
+		4B6716BB49C5538242B61A48 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				AC79272C10604D9530F77596 /* ProfilesViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		09ABC8BD270630F751C08631 /* API */ = {
+			isa = PBXGroup;
+			children = (
+				4CB5D9917C90994B15B4242E /* SingBoxAPIClient.swift */,
+				A892FC8B7F34B66417ABAC09 /* ClashAPIWebSocketClient.swift */,
+				FFC874DB3B44C35BCF821704 /* ClashAPIConfigurationLoader.swift */,
+			);
+			path = "API";
+			sourceTree = "<group>";
+		};
+		7328F5F06B962CC55F55A81C /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				D1C4833ED9F356F3CA05E9A2 /* ProxiesViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		F0BD735B4E333E5684A9B824 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				AE21AA716C35C210F60E183A /* ConnectionsViewModel.swift */,
+			);
+			path = "ViewModels";
+			sourceTree = "<group>";
+		};
+		D0A003000000000000000001 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				D0A002000000000000000002 /* DashboardOverviewCards.swift */,
+				D0A002000000000000000003 /* DashboardInfoCards.swift */,
+				D0A002000000000000000004 /* DashboardActivityCards.swift */,
+			);
+			path = "Components";
+			sourceTree = "<group>";
+		};
+		D0A004000000000000000001 /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				D0A002000000000000000005 /* LocalIPProvider.swift */,
+			);
+			path = "Network";
+			sourceTree = "<group>";
+		};
+		D0A004000000000000000002 /* System */ = {
+			isa = PBXGroup;
+			children = (
+				D0A002000000000000000006 /* ProcessMemoryReader.swift */,
+			);
+			path = "System";
+			sourceTree = "<group>";
+		};
+		D0D003000000000000000001 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				D0D001000000000000000006 /* DNSServerURIParser.swift */,
+				D0D001000000000000000007 /* GeoResourceBinder.swift */,
+				D0D001000000000000000008 /* DNSConfigurationBuilder.swift */,
+				D0D00100000000000000000D /* IPCIDRValidator.swift */,
+			);
+			path = "Config";
+			sourceTree = "<group>";
+		};
+		D0D003000000000000000002 /* Geo */ = {
+			isa = PBXGroup;
+			children = (
+				D0D001000000000000000009 /* GeoResourceManifestStore.swift */,
+				D0D00100000000000000000A /* GeoResourceDownloader.swift */,
+			);
+			path = "Geo";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -326,6 +752,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5DDBF56ADE2A3FA417AF0D28 /* Assets.xcassets in Resources */,
+				D0D005000000000000000001 /* Geo in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -346,8 +773,7 @@
 				A5D0EF3EE53B839FAD1DFD42 /* AppMetrics.swift in Sources */,
 				EF6DD171E01107C7097C5F94 /* AppColors.swift in Sources */,
 				155F18DC822AF1337D775607 /* EmptyStateView.swift in Sources */,
-				DD174CDE9E9DE7EF2CE03AE2 /* PageContainer.swift in Sources */,
-				C9E20721E11D79F462433196 /* PageHeader.swift in Sources */,
+				DD174CDE9E9DE7EF2CE03AE2 /* WorkspacePage.swift in Sources */,
 				B363F9BB28D2B20240A7E9F2 /* StatusBadge.swift in Sources */,
 				23E2EA753E0D996F4758A542 /* AppTypography.swift in Sources */,
 				45BA646EC353A55F73ED2F9E /* ConnectionsView.swift in Sources */,
@@ -355,6 +781,84 @@
 				46F31D894AA913A9E3397F10 /* ProfilesView.swift in Sources */,
 				05AD6B19E6DE435C8CACF9DA /* ProxiesView.swift in Sources */,
 				6D083ACFB3A35D628F33366A /* SettingsView.swift in Sources */,
+				D0E002000000000000000001 /* SettingsViewModel.swift in Sources */,
+				D0E002000000000000000002 /* GeoResourceSettingsSection.swift in Sources */,
+				D0E002000000000000000003 /* DNSOverrideSettingsSection.swift in Sources */,
+				D30CF6FBE1B7932FEC59CBE6 /* SingBoxState.swift in Sources */,
+				4E9B952E73240951DAFA13D2 /* SingBoxError.swift in Sources */,
+				F4CDB9338F2E0E68D9193CDD /* SingBoxManaging.swift in Sources */,
+				E4C9703D815092B7D2A92847 /* FileStorage.swift in Sources */,
+				E2C53F0115A288F4F8335D73 /* SingBoxProcess.swift in Sources */,
+				57D1B53C5A95B2E16A8F2608 /* SingBoxConfig.swift in Sources */,
+				72736A5EF6BD6AED23A673B8 /* SingBoxLogReader.swift in Sources */,
+				58A71DB884460961CEE2DA00 /* SingBoxManager.swift in Sources */,
+				D0C002000000000000000001 /* SingBoxResidualProcessDetector.swift in Sources */,
+				816CE1FB323573623B286649 /* ProxyService.swift in Sources */,
+				A56029B2A5F2493A4A0879F2 /* DashboardViewModel.swift in Sources */,
+				9C81FAD0ECDC873499C50007 /* ConfigProfile.swift in Sources */,
+				FF90C156520A73A48A6BBBD7 /* ProfileError.swift in Sources */,
+				E4546340146B4EA99CA9BA27 /* ProfileManaging.swift in Sources */,
+				6E59EECCEF5C02234084371E /* ProfileService.swift in Sources */,
+				CFB1B39E42F0D19576919241 /* ClashAPI.swift in Sources */,
+				5218374B4455DB543DF5CA79 /* ProxyNode.swift in Sources */,
+				E251AE592ED3391A1E7AA3F1 /* TrafficStats.swift in Sources */,
+				9278CDBAD8479B3181CD78AC /* ConnectionInfo.swift in Sources */,
+				49997F00E02B64001B680977 /* ClashAPIError.swift in Sources */,
+				C3D60B875D6468214EAB51CE /* ClashAPIClientProtocol.swift in Sources */,
+				F7AB09A9BB24D6DAC4E37401 /* SingBoxAPIClient.swift in Sources */,
+				DFA8948CE2DF2A77F716B11B /* ClashAPIWebSocketClient.swift in Sources */,
+				E417B515DEFD217653B5C0B7 /* ClashAPIConfigurationLoader.swift in Sources */,
+				49EA05D03278678EE777D69D /* ClashAPIService.swift in Sources */,
+				166B016DD2BF4510BB90B20F /* AppSurface.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* AppControls.swift in Sources */,
+				F1A2B3C4D5E6F708192A3B4C /* SettingsComponents.swift in Sources */,
+				73CBE7829521488EA8B77DD1 /* SectionHeader.swift in Sources */,
+				312A06F57A4644FAA2C6013C /* ErrorBanner.swift in Sources */,
+				4625FE6F998C5F3CED61C26F /* StatCard.swift in Sources */,
+				2942152F6AF75D1315A23350 /* ProxiesViewModel.swift in Sources */,
+				D969E283BF89CCB583205E38 /* ConnectionsViewModel.swift in Sources */,
+				FB85C6F1273DD40A86A85284 /* ProfilesViewModel.swift in Sources */,
+				A3B4C5D6E7F8091A2B3C4D5E /* SystemProxyError.swift in Sources */,
+				B4C5D6E7F8091A2B3C4D5E6F /* SystemProxy.swift in Sources */,
+				C5D6E7F8091A2B3C4D5E6F70 /* SystemProxyCommandRunner.swift in Sources */,
+				D6E7F8091A2B3C4D5E6F7081 /* SystemProxyConfigurationLoader.swift in Sources */,
+				E7F8091A2B3C4D5E6F708192 /* NetworksetupSystemProxyClient.swift in Sources */,
+				F8091A2B3C4D5E6F708192A3 /* SystemProxyService.swift in Sources */,
+				D0A001000000000000000001 /* TrafficChart.swift in Sources */,
+				D0A001000000000000000002 /* DashboardOverviewCards.swift in Sources */,
+				D0A001000000000000000003 /* DashboardInfoCards.swift in Sources */,
+				D0A001000000000000000004 /* DashboardActivityCards.swift in Sources */,
+				D0A001000000000000000005 /* LocalIPProvider.swift in Sources */,
+				D0A001000000000000000006 /* ProcessMemoryReader.swift in Sources */,
+				D0A001000000000000000007 /* SingBoxConfigurationInspector.swift in Sources */,
+				D0A001000000000000000008 /* DiagnosticsService.swift in Sources */,
+				D0A001000000000000000009 /* ProxiesComponents.swift in Sources */,
+				D0B002000000000000000001 /* OverrideScript.swift in Sources */,
+				D0B002000000000000000002 /* OverrideError.swift in Sources */,
+				D0B002000000000000000003 /* JSONDocumentFormatter.swift in Sources */,
+				D0B002000000000000000004 /* OverridesService.swift in Sources */,
+				D0B002000000000000000005 /* OverrideExecutionService.swift in Sources */,
+				D0B002000000000000000006 /* RuntimeConfigurationService.swift in Sources */,
+				D0B002000000000000000007 /* OverridesViewModel.swift in Sources */,
+				D0B002000000000000000008 /* OverridesView.swift in Sources */,
+				D0B002000000000000000009 /* OverrideComponents.swift in Sources */,
+				D0B00200000000000000000A /* PageActionComponents.swift in Sources */,
+				D0B00200000000000000000B /* JSONPreviewSheet.swift in Sources */,
+				D0E0C2A00000000000000001 /* ClashYAML.swift in Sources */,
+				D0E0C2A00000000000000002 /* ClashSubscriptionConverter.swift in Sources */,
+				D0D002000000000000000001 /* GeoResource.swift in Sources */,
+				D0D002000000000000000002 /* DNSOverrideSettings.swift in Sources */,
+				D0D002000000000000000003 /* GeoResourceError.swift in Sources */,
+				D0D002000000000000000004 /* DNSOverrideError.swift in Sources */,
+				D0D002000000000000000005 /* GeoResourceProviding.swift in Sources */,
+				D0D002000000000000000006 /* DNSServerURIParser.swift in Sources */,
+				D0D002000000000000000007 /* GeoResourceBinder.swift in Sources */,
+				D0D002000000000000000008 /* DNSConfigurationBuilder.swift in Sources */,
+				D0D00200000000000000000D /* IPCIDRValidator.swift in Sources */,
+				D0D002000000000000000009 /* GeoResourceManifestStore.swift in Sources */,
+				D0D00200000000000000000A /* GeoResourceDownloader.swift in Sources */,
+				D0D00200000000000000000B /* DNSOverrideSettingsStore.swift in Sources */,
+				D0D00200000000000000000C /* GeoResourceService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -479,6 +983,7 @@
 		A3FD2624D90AA76C1E18FB70 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -500,6 +1005,7 @@
 		CB4CAEBFF1A865FD02635BC0 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;

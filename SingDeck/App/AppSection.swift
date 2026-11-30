@@ -6,6 +6,7 @@ import Foundation
 enum AppSection: String, CaseIterable, Identifiable {
     case dashboard
     case profiles
+    case overrides
     case proxies
     case connections
     case settings
@@ -19,6 +20,8 @@ enum AppSection: String, CaseIterable, Identifiable {
             return "仪表盘"
         case .profiles:
             return "配置"
+        case .overrides:
+            return "覆写"
         case .proxies:
             return "代理"
         case .connections:
@@ -32,9 +35,11 @@ enum AppSection: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .dashboard:
-            return "内核状态、当前节点与实时流量概览"
+            return "网络状态、实时流量与活动连接概览"
         case .profiles:
             return "导入、校验与切换 sing-box 配置"
+        case .overrides:
+            return "管理配置覆写与运行参数"
         case .proxies:
             return "查看策略组与代理节点"
         case .connections:
@@ -51,6 +56,8 @@ enum AppSection: String, CaseIterable, Identifiable {
             return "gauge"
         case .profiles:
             return "doc.text"
+        case .overrides:
+            return "slider.horizontal.3"
         case .proxies:
             return "network"
         case .connections:

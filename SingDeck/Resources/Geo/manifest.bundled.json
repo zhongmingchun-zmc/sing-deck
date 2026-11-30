@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "resources": [
+    {
+      "id": "geosite-cn",
+      "kind": "geosite",
+      "tag": "geosite-cn",
+      "fileName": "geosite-cn.srs",
+      "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs",
+      "sha256": "e0bdff40b78c030f51992234936fbe56608a5cc3e90d0b02275df0557d9e6580",
+      "size": 60366,
+      "etag": "\"f4f69826c7cfbfa894a2969b753eefdfbc119d6a7b329a871d1709bd3ef93601\"",
+      "lastModified": null,
+      "updatedAt": "2026-11-29T09:13:55Z",
+      "lastCheckedAt": "2026-11-29T09:13:55Z",
+      "lastError": null
+    },
+    {
+      "id": "geosite-geolocation-!cn",
+      "kind": "geosite",
+      "tag": "geosite-geolocation-!cn",
+      "fileName": "geosite-geolocation-!cn.srs",
+      "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-geolocation-!cn.srs",
+      "sha256": "14456d2112c0c8db7adac799a0894fd7fb135b70062432bdd96c9730406bf2e8",
+      "size": 167987,
+      "etag": "\"642753fc7783d2750f9f7ae8a71c872170f95d66d5dc224c245249c7542fd19e\"",
+      "lastModified": null,
+      "updatedAt": "2026-11-29T09:13:55Z",
+      "lastCheckedAt": "2026-11-29T09:13:55Z",
+      "lastError": null
+    },
+    {
+      "id": "geosite-category-ads-all",
+      "kind": "geosite",
+      "tag": "geosite-category-ads-all",
+      "fileName": "geosite-category-ads-all.srs",
+      "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs",
+      "sha256": "5744f0691898c4b91d236f7f2dcb4dc0095149b80a6345a613c6fa28edcba7d1",
+      "size": 8175,
+      "etag": "\"c71b8bfcd2db05f859fc5bc96b80fc1b324946774e70ec93c898731966a6b5f8\"",
+      "lastModified": null,
+      "updatedAt": "2026-11-29T09:13:55Z",
+      "lastCheckedAt": "2026-11-29T09:13:55Z",
+      "lastError": null
+    },
+    {
+      "id": "geoip-cn",
+      "kind": "geoip",
+      "tag": "geoip-cn",
+      "fileName": "geoip-cn.srs",
+      "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs",
+      "sha256": "29ed29ad2fee7a60dc1a94d73d6812a277e02aff46822689c8368be9caf45ed8",
+      "size": 34259,
+      "etag": "\"f22e4ee29688cd53ffed3bcf676dbdc9ac0405fd27bb2a601c496c38fa797bc1\"",
+      "lastModified": null,
+      "updatedAt": "2026-11-29T09:13:55Z",
+      "lastCheckedAt": "2026-11-29T09:13:55Z",
+      "lastError": null
+    }
+  ]
+}

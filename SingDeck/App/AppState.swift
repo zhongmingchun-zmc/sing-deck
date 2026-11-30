@@ -1,10 +1,7 @@
 import Combine
 import Foundation
 
-/// 应用级共享状态。
-///
-/// Phase 1 只保存导航状态与应用信息；
-/// 内核状态、当前配置等在后续阶段加入。
+/// 应用级共享状态：组装基础设施、服务层与页面视图模型，并在退出时安全回收内核进程。
 @MainActor
 final class AppState: ObservableObject {
     /// 侧边栏当前选中的分区。允许为 nil 以兼容 `List` 的选择语义，
@@ -14,7 +11,131 @@ final class AppState: ObservableObject {
     /// 应用自身的基础信息，供设置页展示。
     let appInfo: AppInfo
 
-    init(appInfo: AppInfo = .current) {
+    let fileStorage: FileStorage
+    let singBoxManager: SingBoxManager
+    let proxyService: ProxyService
+    let profileService: ProfileService
+    let overridesService: OverridesService
+    let geoResourceService: GeoResourceService
+    let dnsSettingsStore: DNSOverrideSettingsStore
+    let runtimeConfigurationService: RuntimeConfigurationService
+    let clashAPIService: ClashAPIService
+    let systemProxyService: SystemProxyService
+    let diagnosticsService: DiagnosticsService
+    let dashboardViewModel: DashboardViewModel
+    let profilesViewModel: ProfilesViewModel
+    let overridesViewModel: OverridesViewModel
+    let proxiesViewModel: ProxiesViewModel
+    let connectionsViewModel: ConnectionsViewModel
+    let settingsViewModel: SettingsViewModel
+
+    init(
+        appInfo: AppInfo = .current,
+        fileStorage: FileStorage = FileStorage()
+    ) {
         self.appInfo = appInfo
+        self.fileStorage = fileStorage
+
+        let manager = SingBoxManager(fileStorage: fileStorage)
+        let proxyService = ProxyService(manager: manager)
+        let executionService = OverrideExecutionService()
+        let overridesService = OverridesService(
+            fileStorage: fileStorage,
+            executionService: executionService
+        )
+        let geoResourceService = GeoResourceService(fileStorage: fileStorage)
+        let dnsSettingsStore = DNSOverrideSettingsStore()
+        let runtimeConfigurationService = RuntimeConfigurationService(
+            fileStorage: fileStorage,
+            executionService: executionService,
+            geoResourceProvider: geoResourceService,
+            dnsSettingsProvider: {
+                try dnsSettingsStore.load()
+            }
+        )
+        let profileService = ProfileService(fileStorage: fileStorage, singBoxManager: manager)
+        try? profileService.sanitizeOverrideAssociations(
+            validScriptIDs: Set(overridesService.scripts.map(\.id))
+        )
+        let runtimeConfigurationResolver = RuntimeConfigurationResolver(
+            fileStorage: fileStorage,
+            profileService: profileService,
+            overridesService: overridesService,
+            runtimeConfigurationService: runtimeConfigurationService
+        )
+        let clashAPIService = ClashAPIService(manager: manager, fileStorage: fileStorage)
+        let systemProxyService = SystemProxyService(manager: manager, fileStorage: fileStorage)
+        let diagnosticsService = DiagnosticsService()
+
+        self.singBoxManager = manager
+        self.proxyService = proxyService
+        self.profileService = profileService
+        self.overridesService = overridesService
+        self.geoResourceService = geoResourceService
+        self.dnsSettingsStore = dnsSettingsStore
+        self.runtimeConfigurationService = runtimeConfigurationService
+        self.clashAPIService = clashAPIService
+        self.systemProxyService = systemProxyService
+        self.diagnosticsService = diagnosticsService
+        self.dashboardViewModel = DashboardViewModel(
+            proxyService: proxyService,
+            clashAPIService: clashAPIService,
+            profileService: profileService,
+            overridesService: overridesService,
+            runtimeConfigurationResolver: runtimeConfigurationResolver,
+            systemProxyService: systemProxyService,
+            diagnosticsService: diagnosticsService,
+            fileStorage: fileStorage
+        )
+        self.profilesViewModel = ProfilesViewModel(
+            profileService: profileService,
+            proxyService: proxyService,
+            overridesService: overridesService,
+            runtimeConfigurationService: runtimeConfigurationService
+        )
+        self.overridesViewModel = OverridesViewModel(
+            overridesService: overridesService,
+            profileService: profileService,
+            runtimeConfigurationService: runtimeConfigurationService
+        )
+        self.proxiesViewModel = ProxiesViewModel(
+            clashAPIService: clashAPIService,
+            proxyService: proxyService,
+            profileService: profileService,
+            overridesService: overridesService,
+            runtimeConfigurationResolver: runtimeConfigurationResolver
+        )
+        self.connectionsViewModel = ConnectionsViewModel(clashAPIService: clashAPIService)
+        self.settingsViewModel = SettingsViewModel(
+            fileStorage: fileStorage,
+            geoResourceService: geoResourceService,
+            dnsSettingsStore: dnsSettingsStore,
+            runtimeConfigurationResolver: runtimeConfigurationResolver,
+            proxyService: proxyService,
+            profileService: profileService
+        )
+
+        manager.setRuntimeConfigurationProvider { [weak runtimeConfigurationResolver] sourceURL in
+            guard let runtimeConfigurationResolver else {
+                return nil
+            }
+            return try await runtimeConfigurationResolver
+                .prepareRuntimeConfiguration(sourceURL: sourceURL)
+        }
+
+        overridesService.onScriptDeleted = { [weak profileService] scriptID in
+            try? profileService?.clearOverrideAssociations(scriptID: scriptID)
+        }
+
+        Task {
+            await manager.cleanUpResidualManagedProcesses()
+            await proxyService.refreshCoreInfo()
+        }
+    }
+
+    /// 在 `applicationShouldTerminate` 的 `.terminateLater` 流程中同步执行。
+    func prepareForTermination() {
+        proxyService.terminateCoreSynchronouslyIfNeeded()
+        systemProxyService.restoreSynchronouslyIfNeeded()
     }
 }

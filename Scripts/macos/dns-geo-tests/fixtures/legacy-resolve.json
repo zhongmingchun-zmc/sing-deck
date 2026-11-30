@@ -1,0 +1,66 @@
+{
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 2082
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "selector",
+      "tag": "proxy",
+      "outbounds": [
+        "direct"
+      ],
+      "default": "direct"
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "dns": {
+    "servers": [
+      {
+        "type": "udp",
+        "tag": "legacy-dns",
+        "server": "9.9.9.9",
+        "server_port": 53
+      }
+    ],
+    "rules": [
+      {
+        "domain_suffix": [
+          ".legacy"
+        ],
+        "action": "route",
+        "server": "legacy-dns"
+      }
+    ],
+    "final": "legacy-dns"
+  },
+  "route": {
+    "rules": [
+      {
+        "action": "resolve",
+        "server": "legacy-dns"
+      },
+      {
+        "rule_set": [
+          "geosite-cn",
+          "geosite-geolocation-!cn"
+        ],
+        "outbound": "proxy"
+      }
+    ],
+    "final": "proxy"
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:19092",
+      "secret": ""
+    }
+  }
+}
