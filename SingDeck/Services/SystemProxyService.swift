@@ -15,7 +15,7 @@ final class SystemProxyService: ObservableObject {
     /// 用户期望的系统代理状态：内核停止时只保存，启动后自动应用。
     @Published private(set) var desiredEnabled: Bool
 
-    private let manager: SingBoxManager
+    private let manager: any SingBoxManaging
     private let fileStorage: FileStorage
     private let client: SystemProxyClientProtocol
     private let configurationLoader: SystemProxyConfigurationLoader
@@ -37,7 +37,7 @@ final class SystemProxyService: ObservableObject {
     }
 
     init(
-        manager: SingBoxManager,
+        manager: any SingBoxManaging,
         fileStorage: FileStorage,
         client: SystemProxyClientProtocol = NetworksetupSystemProxyClient(),
         configurationLoader: SystemProxyConfigurationLoader = SystemProxyConfigurationLoader(),
@@ -361,7 +361,7 @@ final class SystemProxyService: ObservableObject {
     }
 
     private func bindManager() {
-        manager.$state
+        manager.statePublisher
             .removeDuplicates()
             .dropFirst()
             .sink { [weak self] state in
@@ -381,7 +381,7 @@ final class SystemProxyService: ObservableObject {
             }
             .store(in: &cancellables)
 
-        manager.$effectiveConfigURL
+        manager.effectiveConfigURLPublisher
             .removeDuplicates()
             .sink { [weak self] url in
                 self?.refreshConfiguredEndpoint(url)

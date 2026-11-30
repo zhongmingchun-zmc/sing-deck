@@ -39,6 +39,26 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
         fileStorage.rootDirectoryURL
     }
 
+    var statePublisher: AnyPublisher<SingBoxProcessState, Never> {
+        $state.eraseToAnyPublisher()
+    }
+
+    var activeConfigURLPublisher: AnyPublisher<URL, Never> {
+        $activeConfigURL.eraseToAnyPublisher()
+    }
+
+    var effectiveConfigURLPublisher: AnyPublisher<URL, Never> {
+        $effectiveConfigURL.eraseToAnyPublisher()
+    }
+
+    var runtimeConfigURLPublisher: AnyPublisher<URL?, Never> {
+        $runtimeConfigURL.eraseToAnyPublisher()
+    }
+
+    var objectWillChangePublisher: AnyPublisher<Void, Never> {
+        objectWillChange.eraseToAnyPublisher()
+    }
+
     init(
         fileStorage: FileStorage = FileStorage(),
         userDefaults: UserDefaults = .standard,

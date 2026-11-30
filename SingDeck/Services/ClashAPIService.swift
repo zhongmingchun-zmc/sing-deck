@@ -36,12 +36,13 @@ final class ClashAPIService: ObservableObject {
 
     let defaultDelayTestURL = URL(string: "https://www.gstatic.com/generate_204")!
 
-    private let manager: SingBoxManager
+    private let manager: any SingBoxManaging
     private let fileStorage: FileStorage
     private let configurationLoader: ClashAPIConfigurationLoader
+    private let clientFactory: ClashAPIClientFactory
     private let proxyGroupOrderInspector = SingBoxProxyGroupOrderInspector()
 
-    private var client: SingBoxAPIClient?
+    private var client: (any ClashAPIClientProtocol)?
     private var configuredProxyGroupOrder: [String] = []
     private var cancellables: Set<AnyCancellable> = []
     private var trafficTask: Task<Void, Never>?
@@ -49,9 +50,16 @@ final class ClashAPIService: ObservableObject {
     private var lifecycleTask: Task<Void, Never>?
     private var isConnecting = false
 
-    init(manager: SingBoxManager, fileStorage: FileStorage) {
+    init(
+        manager: any SingBoxManaging,
+        fileStorage: FileStorage,
+        clientFactory: ClashAPIClientFactory = { configuration in
+            SingBoxAPIClient(configuration: configuration)
+        }
+    ) {
         self.manager = manager
         self.fileStorage = fileStorage
+        self.clientFactory = clientFactory
         self.configurationLoader = ClashAPIConfigurationLoader(fileStorage: fileStorage)
         refreshConfigRoutingMetadata()
         bindManager()
@@ -240,7 +248,7 @@ final class ClashAPIService: ObservableObject {
     }
 
     private func bindManager() {
-        manager.$state
+        manager.statePublisher
             .removeDuplicates()
             .sink { [weak self] state in
                 guard let self else { return }
@@ -252,7 +260,7 @@ final class ClashAPIService: ObservableObject {
             }
             .store(in: &cancellables)
 
-        manager.$effectiveConfigURL
+        manager.effectiveConfigURLPublisher
             .removeDuplicates { lhs, rhs in
                 lhs.standardizedFileURL == rhs.standardizedFileURL
             }
@@ -349,7 +357,7 @@ final class ClashAPIService: ObservableObject {
         }
 
         configuration = resolved
-        let newClient = SingBoxAPIClient(configuration: resolved)
+        let newClient = clientFactory(resolved)
         client = newClient
 
         guard await waitUntilAPIAvailable(client: newClient) else {
@@ -385,7 +393,7 @@ final class ClashAPIService: ObservableObject {
         startStreams(configuration: resolved)
     }
 
-    private func waitUntilAPIAvailable(client: SingBoxAPIClient) async -> Bool {
+    private func waitUntilAPIAvailable(client: any ClashAPIClientProtocol) async -> Bool {
         for attempt in 0..<15 {
             if Task.isCancelled { return false }
             do {
@@ -519,7 +527,7 @@ final class ClashAPIService: ObservableObject {
         status = .idle
     }
 
-    private func requireClient() throws -> SingBoxAPIClient {
+    private func requireClient() throws -> any ClashAPIClientProtocol {
         guard let client else {
             throw ClashAPIError.notConnected
         }

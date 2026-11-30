@@ -34,7 +34,7 @@ final class ProfileService: ObservableObject, ProfileManaging {
     @Published private(set) var lastRemoteConversionSummary: String?
 
     private let fileStorage: FileStorage
-    private let singBoxManager: SingBoxManager
+    private let singBoxManager: any SingBoxManaging
 
     private static let backupTimestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -68,7 +68,10 @@ final class ProfileService: ObservableObject, ProfileManaging {
         singBoxManager.state.isRunning || singBoxManager.state == .starting
     }
 
-    init(fileStorage: FileStorage, singBoxManager: SingBoxManager) {
+    init(
+        fileStorage: FileStorage,
+        singBoxManager: any SingBoxManaging
+    ) {
         self.fileStorage = fileStorage
         self.singBoxManager = singBoxManager
         reload()

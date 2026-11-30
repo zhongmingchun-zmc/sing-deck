@@ -7,7 +7,7 @@ import Foundation
 /// 当前值，避免同一状态在多层重复存储。
 @MainActor
 final class ProxyService: ObservableObject {
-    private let manager: SingBoxManager
+    private let manager: any SingBoxManaging
     private var cancellables: Set<AnyCancellable> = []
 
     var processState: SingBoxProcessState {
@@ -52,20 +52,20 @@ final class ProxyService: ObservableObject {
 
     /// 供确实需要 Combine 事件流的调用方使用；不额外持有状态副本。
     var statePublisher: AnyPublisher<SingBoxProcessState, Never> {
-        manager.$state.eraseToAnyPublisher()
+        manager.statePublisher
     }
 
     var activeConfigURLPublisher: AnyPublisher<URL, Never> {
-        manager.$activeConfigURL.eraseToAnyPublisher()
+        manager.activeConfigURLPublisher
     }
 
     var effectiveConfigURLPublisher: AnyPublisher<URL, Never> {
-        manager.$effectiveConfigURL.eraseToAnyPublisher()
+        manager.effectiveConfigURLPublisher
     }
 
-    init(manager: SingBoxManager) {
+    init(manager: any SingBoxManaging) {
         self.manager = manager
-        manager.objectWillChange
+        manager.objectWillChangePublisher
             .sink { [weak self] in
                 self?.objectWillChange.send()
             }
