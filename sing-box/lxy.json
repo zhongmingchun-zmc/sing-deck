@@ -29,21 +29,6 @@
   },
   "inbounds": [
     {
-      "tag": "tun-in",
-      "type": "tun",
-      "address": [
-        "172.19.0.1/30",
-        "2001:0470:f9da:fdfa::1/64"
-      ],
-      "auto_route": true,
-      "mtu": 9000,
-      "stack": "system",
-      "strict_route": true,
-      "route_exclude_address_set": [
-        "geoip-cn"
-      ]
-    },
-    {
       "tag": "mixed-in",
       "type": "mixed",
       "listen": "127.0.0.1",

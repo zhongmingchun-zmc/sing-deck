@@ -572,7 +572,7 @@ struct DashboardModeControlCard: View {
                 DashboardModeSegmentedControl(
                     modes: viewModel.supportedModes,
                     selection: viewModel.displayedModeRawValue,
-                    isEnabled: viewModel.canChangeMode,
+                    isEmphasized: viewModel.canChangeMode,
                     onSelect: viewModel.updateMode
                 )
                 .frame(minWidth: 250, maxWidth: 330)
@@ -586,7 +586,8 @@ struct DashboardModeControlCard: View {
 private struct DashboardModeSegmentedControl: View {
     let modes: [ClashModeOption]
     let selection: String?
-    let isEnabled: Bool
+    /// 仅控制强调色：内核未运行时淡化，但仍可点击并保存偏好。
+    let isEmphasized: Bool
     let onSelect: (String) -> Void
 
     @State private var visualSelection: String?
@@ -598,12 +599,12 @@ private struct DashboardModeSegmentedControl: View {
     init(
         modes: [ClashModeOption],
         selection: String?,
-        isEnabled: Bool,
+        isEmphasized: Bool,
         onSelect: @escaping (String) -> Void
     ) {
         self.modes = modes
         self.selection = selection
-        self.isEnabled = isEnabled
+        self.isEmphasized = isEmphasized
         self.onSelect = onSelect
         _visualSelection = State(initialValue: selection)
     }
@@ -657,7 +658,7 @@ private struct DashboardModeSegmentedControl: View {
                         .allowsHitTesting(false)
                         .animation(
                             .easeInOut(duration: 0.22),
-                            value: isEnabled
+                            value: isEmphasized
                         )
                 }
 
@@ -718,7 +719,6 @@ private struct DashboardModeSegmentedControl: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!isEnabled)
         .help(mode.title)
     }
 
@@ -731,7 +731,7 @@ private struct DashboardModeSegmentedControl: View {
 
     private var selectedSegmentFill: LinearGradient {
         let colors: [Color]
-        if isEnabled {
+        if isEmphasized {
             colors = [
                 Color.appNegative,
                 Color.appNegative.opacity(0.88)
@@ -750,12 +750,12 @@ private struct DashboardModeSegmentedControl: View {
     }
 
     private var selectedSegmentShadow: Color {
-        Color.appNegative.opacity(isEnabled ? 0.24 : 0.06)
+        Color.appNegative.opacity(isEmphasized ? 0.24 : 0.06)
     }
 
     private func modeButtonColor(isSelected: Bool) -> Color {
         guard isSelected else { return .appSecondaryText }
-        return isEnabled
+        return isEmphasized
             ? .white
             : Color.appNegative.opacity(0.9)
     }
@@ -791,7 +791,7 @@ struct DashboardSystemProxyControlCard: View {
                 Toggle(
                     "系统代理",
                     isOn: Binding(
-                        get: { viewModel.systemProxyIsManagedActive },
+                        get: { viewModel.systemProxyToggleValue },
                         set: { viewModel.setSystemProxyEnabled($0) }
                     )
                 )
@@ -799,14 +799,29 @@ struct DashboardSystemProxyControlCard: View {
                 .toggleStyle(.switch)
                 .controlSize(.regular)
                 .disabled(!viewModel.canToggleSystemProxy)
+                .opacity(viewModel.isCoreRunning ? 1 : 0.55)
+                .animation(
+                    .easeInOut(duration: 0.2),
+                    value: viewModel.isCoreRunning
+                )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }
-        .help(viewModel.systemProxyError ?? viewModel.systemProxyEndpointText)
+        .help(systemProxyHelp)
+    }
+
+    private var systemProxyHelp: String {
+        if let error = viewModel.systemProxyError {
+            return error
+        }
+        if !viewModel.isCoreRunning {
+            return "内核停止时仅保存偏好，启动后自动应用 · \(viewModel.systemProxyEndpointText)"
+        }
+        return viewModel.systemProxyEndpointText
     }
 }
 
-/// TUN 配置声明状态，MVP 不提供动态开关。
+/// TUN 偏好开关：仅做 View 逻辑与持久化，暂未接入 TUN 后端。
 struct DashboardTunControlCard: View {
     @ObservedObject var viewModel: DashboardViewModel
 
@@ -826,14 +841,18 @@ struct DashboardTunControlCard: View {
                 Toggle(
                     "虚拟网卡",
                     isOn: Binding(
-                        get: { viewModel.configurationSummary.hasTunInbound == true },
-                        set: { _ in }
+                        get: { viewModel.tunPreferenceEnabled },
+                        set: { viewModel.setTunEnabled($0) }
                     )
                 )
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.regular)
-                .disabled(true)
+                .opacity(viewModel.isCoreRunning ? 1 : 0.55)
+                .animation(
+                    .easeInOut(duration: 0.2),
+                    value: viewModel.isCoreRunning
+                )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }

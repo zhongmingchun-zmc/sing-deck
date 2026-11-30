@@ -12,14 +12,21 @@ final class SystemProxyService: ObservableObject {
     @Published private(set) var isBusy = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var lastRecoveryMessage: String?
+    /// 用户期望的系统代理状态：内核停止时只保存，启动后自动应用。
+    @Published private(set) var desiredEnabled: Bool
 
     private let manager: SingBoxManager
     private let fileStorage: FileStorage
     private let client: SystemProxyClientProtocol
     private let configurationLoader: SystemProxyConfigurationLoader
+    private let userDefaults: UserDefaults
+
+    private static let desiredEnabledDefaultsKey =
+        "SingDeck.SystemProxy.DesiredEnabled"
 
     private var cancellables: Set<AnyCancellable> = []
     private var didBootstrap = false
+    private var didAutoApplyForCurrentRun = false
 
     var snapshotFileURL: URL {
         fileStorage.systemProxySnapshotURL
@@ -33,26 +40,50 @@ final class SystemProxyService: ObservableObject {
         manager: SingBoxManager,
         fileStorage: FileStorage,
         client: SystemProxyClientProtocol = NetworksetupSystemProxyClient(),
-        configurationLoader: SystemProxyConfigurationLoader = SystemProxyConfigurationLoader()
+        configurationLoader: SystemProxyConfigurationLoader = SystemProxyConfigurationLoader(),
+        userDefaults: UserDefaults = .standard
     ) {
         self.manager = manager
         self.fileStorage = fileStorage
         self.client = client
         self.configurationLoader = configurationLoader
+        self.userDefaults = userDefaults
+        self.desiredEnabled = userDefaults.bool(
+            forKey: Self.desiredEnabledDefaultsKey
+        )
 
         refreshConfiguredEndpoint(manager.effectiveConfigURL)
         bindManager()
 
         Task { [weak self] in
             await self?.bootstrap()
+            await self?.applyDesiredAfterCoreStarted()
         }
     }
 
     func setEnabled(_ enabled: Bool) async {
-        do {
-            if enabled {
+        desiredEnabled = enabled
+        persistDesiredEnabled()
+
+        if enabled {
+            guard manager.state.isRunning else {
+                // 内核未运行：只保存期望状态，启动后自动应用。
+                errorMessage = nil
+                return
+            }
+            do {
                 try await enable()
-            } else {
+            } catch {
+                desiredEnabled = false
+                persistDesiredEnabled()
+                errorMessage = error.localizedDescription
+                hasPendingBackup = hasSnapshot && !isManagedActive
+            }
+            return
+        }
+
+        do {
+            if hasSnapshot {
                 try await restoreOriginalSettings()
             }
         } catch {
@@ -336,10 +367,15 @@ final class SystemProxyService: ObservableObject {
             .sink { [weak self] state in
                 switch state {
                 case .stopped, .failed, .unexpectedExit:
+                    self?.didAutoApplyForCurrentRun = false
                     Task { @MainActor [weak self] in
                         await self?.restoreAfterCoreStopped()
                     }
-                case .starting, .running, .stopping:
+                case .running:
+                    Task { @MainActor [weak self] in
+                        await self?.applyDesiredAfterCoreStarted()
+                    }
+                case .starting, .stopping:
                     break
                 }
             }
@@ -365,6 +401,31 @@ final class SystemProxyService: ObservableObject {
             errorMessage = error.localizedDescription
             hasPendingBackup = hasSnapshot
         }
+    }
+
+    /// 内核启动后按用户期望自动应用系统代理；失败时回退为关并报错，避免假装已开启。
+    private func applyDesiredAfterCoreStarted() async {
+        guard desiredEnabled,
+              !didAutoApplyForCurrentRun,
+              !isBusy,
+              manager.state.isRunning,
+              !isManagedActive else {
+            return
+        }
+
+        didAutoApplyForCurrentRun = true
+        do {
+            try await enable()
+        } catch {
+            desiredEnabled = false
+            persistDesiredEnabled()
+            errorMessage = "内核已启动，但自动应用系统代理失败：\(error.localizedDescription)"
+            hasPendingBackup = hasSnapshot && !isManagedActive
+        }
+    }
+
+    private func persistDesiredEnabled() {
+        userDefaults.set(desiredEnabled, forKey: Self.desiredEnabledDefaultsKey)
     }
 
     private func refreshConfiguredEndpoint(_ configURL: URL) {

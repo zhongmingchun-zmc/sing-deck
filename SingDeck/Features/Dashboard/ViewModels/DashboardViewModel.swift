@@ -42,6 +42,8 @@ final class DashboardViewModel: ObservableObject {
     var lastUpdatedAt: Date? { clashAPIService.lastUpdatedAt }
     var runtimeConfig: ClashRuntimeConfig? { clashAPIService.runtimeConfig }
     @Published private(set) var lastSelectedModeRawValue: String?
+    /// 用户显式选择的出站模式偏好；内核启动后自动应用。
+    @Published private(set) var outboundModePreference: String?
     @Published private(set) var runtimeProxyGroups: [ProxyNode] = []
 
     var activeProfile: ConfigProfile? { profileService.activeProfile }
@@ -68,6 +70,8 @@ final class DashboardViewModel: ObservableObject {
     @Published private(set) var isUpdatingMode = false
     @Published private(set) var pendingModeRawValue: String?
     @Published private(set) var modeErrorMessage: String?
+    /// 虚拟网卡偏好：当前仅做 View 持久化，尚未接入 TUN 后端。
+    @Published private(set) var tunPreferenceEnabled: Bool
     @Published private(set) var peakUploadBytesPerSecond: Int64 = 0
     @Published private(set) var peakDownloadBytesPerSecond: Int64 = 0
 
@@ -88,9 +92,14 @@ final class DashboardViewModel: ObservableObject {
         "SingDeck.Dashboard.LastOutboundMode"
     private static let lastOutboundModeListDefaultsKey =
         "SingDeck.Dashboard.LastOutboundModeList"
+    private static let outboundModePreferenceDefaultsKey =
+        "SingDeck.Dashboard.OutboundModePreference"
+    private static let tunPreferenceDefaultsKey =
+        "SingDeck.Dashboard.TunPreferenceEnabled"
     private var cancellables: Set<AnyCancellable> = []
     private var memorySamplingTask: Task<Void, Never>?
     private var modeUpdateGeneration = 0
+    private var didApplyPersistedModeForCurrentRun = false
     private var runtimeCatalog: RuntimeProxyCatalog = .empty
 
     init(
@@ -120,9 +129,17 @@ final class DashboardViewModel: ObservableObject {
         self.memoryReader = memoryReader
         self.userDefaults = userDefaults
 
+        let preferredMode = userDefaults.string(
+            forKey: Self.outboundModePreferenceDefaultsKey
+        )
+        self.outboundModePreference = preferredMode
         self.lastSelectedModeRawValue =
             userDefaults.string(forKey: Self.lastOutboundModeDefaultsKey)
+            ?? preferredMode
             ?? "rule"
+        self.tunPreferenceEnabled = userDefaults.bool(
+            forKey: Self.tunPreferenceDefaultsKey
+        )
         self.configFileSizeBytes = nil
         self.configFileUpdatedAt = nil
         self.configurationSummary = .unavailable
@@ -463,16 +480,19 @@ final class DashboardViewModel: ObservableObject {
         if rawModes.isEmpty {
             rawModes = ["rule", "global", "direct"]
         }
-        if let lastMode = lastSelectedModeRawValue,
-           !lastMode.isEmpty,
-           !rawModes.contains(where: {
-               $0.caseInsensitiveCompare(lastMode) == .orderedSame
-           }),
-           !rawModes.contains(where: {
-               ClashModeOption(rawValue: $0).title
-                   == ClashModeOption(rawValue: lastMode).title
-           }) {
-            rawModes.append(lastMode)
+        for candidate in [outboundModePreference, lastSelectedModeRawValue] {
+            guard let candidate,
+                  !candidate.isEmpty,
+                  !rawModes.contains(where: {
+                      $0.caseInsensitiveCompare(candidate) == .orderedSame
+                  }),
+                  !rawModes.contains(where: {
+                      ClashModeOption(rawValue: $0).title
+                          == ClashModeOption(rawValue: candidate).title
+                  }) else {
+                continue
+            }
+            rawModes.append(candidate)
         }
 
         var seenTitles = Set<String>()
@@ -499,6 +519,7 @@ final class DashboardViewModel: ObservableObject {
     var displayedModeRawValue: String? {
         let candidate = pendingModeRawValue
             ?? currentModeRawValue
+            ?? outboundModePreference
             ?? lastSelectedModeRawValue
         guard let candidate else { return nil }
 
@@ -518,9 +539,24 @@ final class DashboardViewModel: ObservableObject {
         apiStatus.isConnected && runtimeConfig != nil
     }
 
+    var isCoreRunning: Bool {
+        processState.isRunning
+    }
+
+    var systemProxyToggleValue: Bool {
+        isCoreRunning
+            ? systemProxyIsManagedActive
+            : systemProxyService.desiredEnabled
+    }
+
     var systemProxyStatusText: String {
         if systemProxyIsBusy {
             return "处理中"
+        }
+        if !isCoreRunning {
+            return systemProxyService.desiredEnabled
+                ? "内核停止 · 启动后自动应用"
+                : "未启用"
         }
         if !systemProxyStatus.isLoaded {
             return "检查中"
@@ -540,6 +576,9 @@ final class DashboardViewModel: ObservableObject {
     var systemProxyBadgeStyle: StatusBadge.Style {
         if systemProxyIsBusy {
             return .warning
+        }
+        if !isCoreRunning {
+            return systemProxyService.desiredEnabled ? .warning : .inactive
         }
         if !systemProxyStatus.isLoaded {
             return .inactive
@@ -561,15 +600,7 @@ final class DashboardViewModel: ObservableObject {
     }
 
     var canToggleSystemProxy: Bool {
-        if systemProxyIsBusy {
-            return false
-        }
-        if systemProxyIsManagedActive {
-            return true
-        }
-        return processState.isRunning
-            && systemProxyEndpoint != nil
-            && !systemProxyHasPendingBackup
+        !systemProxyIsBusy
     }
 
     var localIPDetailText: String {
@@ -580,17 +611,26 @@ final class DashboardViewModel: ObservableObject {
     }
 
     var tunStateText: String {
-        guard let hasTunInbound = configurationSummary.hasTunInbound else {
-            return "配置不可读"
+        let actual: String
+        if let hasTunInbound = configurationSummary.hasTunInbound {
+            actual = hasTunInbound ? "配置已声明 TUN" : "未配置 TUN"
+        } else {
+            actual = "配置不可读"
         }
-        return hasTunInbound ? "配置已声明 TUN" : "未配置 TUN"
+        return tunPreferenceEnabled ? "\(actual) · 偏好已开启" : "\(actual) · 偏好已关闭"
     }
 
     var tunStateDetail: String {
+        let actualDetail: String
         if let tag = configurationSummary.tunTag, !tag.isEmpty {
-            return "入站 \(tag) · MVP 未提供动态开关"
+            actualDetail = "入站 \(tag)"
+        } else {
+            actualDetail = "实际状态仅来自当前配置"
         }
-        return "仅来自当前配置，MVP 未提供 TUN 动态开关"
+        let preference = tunPreferenceEnabled
+            ? "偏好：开启（仅保存，尚未接入 TUN 后端）"
+            : "偏好：关闭（仅保存，尚未接入 TUN 后端）"
+        return "\(actualDetail) · \(preference)"
     }
 
     var tunBadgeStyle: StatusBadge.Style {
@@ -730,21 +770,32 @@ final class DashboardViewModel: ObservableObject {
     }
 
     func updateMode(_ modeRawValue: String) {
-        guard canChangeMode,
-              displayedModeRawValue?.caseInsensitiveCompare(modeRawValue) != .orderedSame else {
+        guard displayedModeRawValue?.caseInsensitiveCompare(modeRawValue) != .orderedSame else {
             return
         }
 
         modeUpdateGeneration += 1
         let generation = modeUpdateGeneration
         modeErrorMessage = nil
+
+        // 内核未运行：只保存偏好，等内核启动并连接 API 后自动应用。
+        guard canChangeMode else {
+            rememberModePreference(modeRawValue)
+            pendingModeRawValue = nil
+            isUpdatingMode = false
+            return
+        }
+
         pendingModeRawValue = modeRawValue
         isUpdatingMode = true
         Task {
             do {
                 let updatedConfig = try await clashAPIService.updateMode(modeRawValue)
                 guard generation == modeUpdateGeneration else { return }
-                rememberOutboundMode(updatedConfig.mode ?? modeRawValue)
+                let appliedMode = updatedConfig.mode ?? modeRawValue
+                rememberModePreference(appliedMode)
+                rememberOutboundMode(appliedMode)
+                didApplyPersistedModeForCurrentRun = true
                 pendingModeRawValue = nil
                 isUpdatingMode = false
                 if let actualMode = updatedConfig.mode,
@@ -758,6 +809,51 @@ final class DashboardViewModel: ObservableObject {
                 modeErrorMessage = error.localizedDescription
             }
         }
+    }
+
+    private func rememberModePreference(_ rawValue: String) {
+        guard !rawValue.isEmpty else { return }
+        if outboundModePreference?.caseInsensitiveCompare(rawValue) != .orderedSame {
+            outboundModePreference = rawValue
+        }
+        userDefaults.set(rawValue, forKey: Self.outboundModePreferenceDefaultsKey)
+    }
+
+    /// 内核启动并连接 API 后，按用户偏好应用一次出站模式。
+    private func applyPreferredModeIfNeeded(currentMode: String?) {
+        guard canChangeMode,
+              !isUpdatingMode,
+              pendingModeRawValue == nil else {
+            return
+        }
+
+        guard let preferred = outboundModePreference,
+              !preferred.isEmpty else {
+            if let currentMode, !currentMode.isEmpty {
+                rememberOutboundMode(currentMode)
+            }
+            return
+        }
+
+        if let currentMode,
+           preferred.caseInsensitiveCompare(currentMode) == .orderedSame {
+            didApplyPersistedModeForCurrentRun = true
+            rememberOutboundMode(currentMode)
+            return
+        }
+
+        guard !didApplyPersistedModeForCurrentRun,
+              supportedModes.contains(where: {
+                  $0.rawValue.caseInsensitiveCompare(preferred) == .orderedSame
+              }) else {
+            if let currentMode, !currentMode.isEmpty {
+                rememberOutboundMode(currentMode)
+            }
+            return
+        }
+
+        didApplyPersistedModeForCurrentRun = true
+        updateMode(preferred)
     }
 
     private func rememberOutboundMode(_ rawValue: String?) {
@@ -789,6 +885,12 @@ final class DashboardViewModel: ObservableObject {
         Task {
             await systemProxyService.setEnabled(enabled)
         }
+    }
+
+    func setTunEnabled(_ enabled: Bool) {
+        guard tunPreferenceEnabled != enabled else { return }
+        tunPreferenceEnabled = enabled
+        userDefaults.set(enabled, forKey: Self.tunPreferenceDefaultsKey)
     }
 
     func copyLocalIP() {
@@ -855,6 +957,7 @@ final class DashboardViewModel: ObservableObject {
                     self.actionErrorMessage = nil
                 }
                 if !newState.isRunning && !newState.isTransitioning {
+                    self.didApplyPersistedModeForCurrentRun = false
                     self.trafficSamples = []
                     self.peakUploadBytesPerSecond = 0
                     self.peakDownloadBytesPerSecond = 0
@@ -904,8 +1007,18 @@ final class DashboardViewModel: ObservableObject {
     private func bindClashAPIService() {
         clashAPIService.$runtimeConfig
             .sink { [weak self] newConfig in
-                self?.rememberOutboundMode(newConfig?.mode)
-                self?.rememberOutboundModeList(newConfig?.modeList)
+                guard let self else { return }
+                self.rememberOutboundModeList(newConfig?.modeList)
+                self.applyPreferredModeIfNeeded(currentMode: newConfig?.mode)
+            }
+            .store(in: &cancellables)
+
+        // runtimeConfig 可能早于 status 变为 connected，连接完成后再兜底应用一次偏好。
+        clashAPIService.$status
+            .removeDuplicates()
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.applyPreferredModeIfNeeded(currentMode: self.runtimeConfig?.mode)
             }
             .store(in: &cancellables)
 
