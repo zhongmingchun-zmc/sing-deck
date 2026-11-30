@@ -24,44 +24,45 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
-    @Published private(set) var processState: SingBoxProcessState
-    @Published private(set) var binaryInfo: SingBoxBinaryInfo
-    @Published private(set) var activeConfigURL: URL
-    @Published private(set) var logs: [SingBoxLogEntry]
-    @Published private(set) var lastCheckResult: SingBoxCheckResult?
+    var processState: SingBoxProcessState { proxyService.processState }
+    var binaryInfo: SingBoxBinaryInfo { proxyService.binaryInfo }
+    var activeConfigURL: URL { proxyService.activeConfigURL }
+    var logs: [SingBoxLogEntry] { proxyService.logs }
+    var lastCheckResult: SingBoxCheckResult? { proxyService.lastCheckResult }
+
     @Published private(set) var isValidating = false
     @Published private(set) var actionErrorMessage: String?
 
-    @Published private(set) var apiStatus: ClashAPIStatus
-    @Published private(set) var traffic: TrafficSnapshot
-    @Published private(set) var totals: TrafficTotals
+    var apiStatus: ClashAPIStatus { clashAPIService.status }
+    var traffic: TrafficSnapshot { clashAPIService.traffic }
+    var totals: TrafficTotals { clashAPIService.totals }
     @Published private(set) var trafficSamples: [TrafficSample] = []
-    @Published private(set) var proxies: [ProxyNode]
-    @Published private(set) var connections: [ClashConnection]
-    @Published private(set) var lastUpdatedAt: Date?
-    @Published private(set) var runtimeConfig: ClashRuntimeConfig?
+    var proxies: [ProxyNode] { clashAPIService.proxies }
+    var connections: [ClashConnection] { clashAPIService.connections }
+    var lastUpdatedAt: Date? { clashAPIService.lastUpdatedAt }
+    var runtimeConfig: ClashRuntimeConfig? { clashAPIService.runtimeConfig }
     @Published private(set) var lastSelectedModeRawValue: String?
     @Published private(set) var runtimeProxyGroups: [ProxyNode] = []
 
-    @Published private(set) var activeProfile: ConfigProfile?
-    @Published private(set) var profiles: [ConfigProfile] = []
+    var activeProfile: ConfigProfile? { profileService.activeProfile }
+    var profiles: [ConfigProfile] { profileService.profiles }
     @Published private(set) var isSwitchingProfile = false
     @Published private(set) var configFileSizeBytes: Int64?
     @Published private(set) var configFileUpdatedAt: Date?
     @Published private(set) var configurationSummary: SingBoxConfigurationSummary
     @Published private(set) var localNetworkInfo: LocalNetworkInfo
 
-    @Published private(set) var systemProxyStatus: SystemProxyStatus
-    @Published private(set) var systemProxyEndpoint: SystemProxyEndpoint?
-    @Published private(set) var systemProxyConfigurationError: String?
-    @Published private(set) var systemProxyIsManagedActive: Bool
-    @Published private(set) var systemProxyHasPendingBackup: Bool
-    @Published private(set) var systemProxyIsBusy: Bool
-    @Published private(set) var systemProxyError: String?
+    var systemProxyStatus: SystemProxyStatus { systemProxyService.status }
+    var systemProxyEndpoint: SystemProxyEndpoint? { systemProxyService.configuredEndpoint }
+    var systemProxyConfigurationError: String? { systemProxyService.configurationError }
+    var systemProxyIsManagedActive: Bool { systemProxyService.isManagedActive }
+    var systemProxyHasPendingBackup: Bool { systemProxyService.hasPendingBackup }
+    var systemProxyIsBusy: Bool { systemProxyService.isBusy }
+    var systemProxyError: String? { systemProxyService.errorMessage }
 
-    @Published private(set) var serviceResults: [ServiceProbeResult]
-    @Published private(set) var isCheckingServices: Bool
-    @Published private(set) var diagnosticsError: String?
+    var serviceResults: [ServiceProbeResult] { diagnosticsService.results }
+    var isCheckingServices: Bool { diagnosticsService.isChecking }
+    var diagnosticsError: String? { diagnosticsService.errorMessage }
     @Published private(set) var memorySnapshot: ProcessMemorySnapshot?
 
     @Published private(set) var isUpdatingMode = false
@@ -119,46 +120,20 @@ final class DashboardViewModel: ObservableObject {
         self.memoryReader = memoryReader
         self.userDefaults = userDefaults
 
-        self.processState = proxyService.processState
-        self.binaryInfo = proxyService.binaryInfo
-        self.activeConfigURL = proxyService.activeConfigURL
-        self.logs = proxyService.logs
-        self.lastCheckResult = proxyService.lastCheckResult
-
-        self.apiStatus = clashAPIService.status
-        self.traffic = clashAPIService.traffic
-        self.totals = clashAPIService.totals
-        self.proxies = clashAPIService.proxies
-        self.connections = clashAPIService.connections
-        self.lastUpdatedAt = clashAPIService.lastUpdatedAt
-        self.runtimeConfig = clashAPIService.runtimeConfig
         self.lastSelectedModeRawValue =
             userDefaults.string(forKey: Self.lastOutboundModeDefaultsKey)
             ?? "rule"
-        self.activeProfile = profileService.activeProfile
-        self.profiles = profileService.profiles
         self.configFileSizeBytes = nil
         self.configFileUpdatedAt = nil
         self.configurationSummary = .unavailable
         self.localNetworkInfo = .unavailable
-        self.systemProxyStatus = systemProxyService.status
-        self.systemProxyEndpoint = systemProxyService.configuredEndpoint
-        self.systemProxyConfigurationError = systemProxyService.configurationError
-        self.systemProxyIsManagedActive = systemProxyService.isManagedActive
-        self.systemProxyHasPendingBackup = systemProxyService.hasPendingBackup
-        self.systemProxyIsBusy = systemProxyService.isBusy
-        self.systemProxyError = systemProxyService.errorMessage
-        self.serviceResults = diagnosticsService.results
-        self.isCheckingServices = diagnosticsService.isChecking
-        self.diagnosticsError = diagnosticsService.errorMessage
         self.memorySnapshot = nil
 
+        bindServiceInvalidations()
         bindProxyService()
         bindClashAPIService()
         bindProfileService()
         bindOverrideService()
-        bindSystemProxyService()
-        bindDiagnosticsService()
         refreshSupplementalData()
         startMemorySampling()
         Task { [weak self] in
@@ -739,7 +714,6 @@ final class DashboardViewModel: ObservableObject {
     func refreshSupplementalData() {
         localNetworkInfo = localIPProvider.currentInfo()
         configurationSummary = configurationInspector.inspect(configURL: activeConfigURL)
-        activeProfile = profileService.activeProfile
         refreshConfigurationFileInfo()
         refreshMemoryUsage()
 
@@ -770,7 +744,6 @@ final class DashboardViewModel: ObservableObject {
             do {
                 let updatedConfig = try await clashAPIService.updateMode(modeRawValue)
                 guard generation == modeUpdateGeneration else { return }
-                runtimeConfig = updatedConfig
                 rememberOutboundMode(updatedConfig.mode ?? modeRawValue)
                 pendingModeRawValue = nil
                 isUpdatingMode = false
@@ -852,40 +825,57 @@ final class DashboardViewModel: ObservableObject {
 
     // MARK: - Bindings
 
+    private func bindServiceInvalidations() {
+        proxyService.objectWillChange
+            .sink { [weak self] in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        clashAPIService.objectWillChange
+            .sink { [weak self] in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        systemProxyService.objectWillChange
+            .sink { [weak self] in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        diagnosticsService.objectWillChange
+            .sink { [weak self] in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        profileService.objectWillChange
+            .sink { [weak self] in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+    }
+
     private func bindProxyService() {
-        proxyService.$processState
+        proxyService.statePublisher
             .sink { [weak self] newState in
-                self?.processState = newState
+                guard let self else { return }
                 if newState.isRunning || newState == .stopped {
-                    self?.actionErrorMessage = nil
+                    self.actionErrorMessage = nil
                 }
                 if !newState.isRunning && !newState.isTransitioning {
-                    self?.trafficSamples = []
-                    self?.peakUploadBytesPerSecond = 0
-                    self?.peakDownloadBytesPerSecond = 0
+                    self.trafficSamples = []
+                    self.peakUploadBytesPerSecond = 0
+                    self.peakDownloadBytesPerSecond = 0
                 }
-                self?.refreshMemoryUsage()
+                self.refreshMemoryUsage(state: newState)
             }
             .store(in: &cancellables)
 
-        proxyService.$binaryInfo
-            .sink { [weak self] newInfo in
-                self?.binaryInfo = newInfo
-            }
-            .store(in: &cancellables)
-
-        proxyService.$activeConfigURL
+        proxyService.activeConfigURLPublisher
             .sink { [weak self] newURL in
-                self?.activeConfigURL = newURL
-                self?.actionErrorMessage = nil
-                self?.configurationSummary = self?.configurationInspector.inspect(configURL: newURL)
-                    ?? .unavailable
-                self?.refreshConfigurationFileInfo()
-                self?.scheduleRuntimeProxyGroupsReload()
+                guard let self else { return }
+                self.actionErrorMessage = nil
+                self.configurationSummary = self.configurationInspector.inspect(
+                    configURL: newURL
+                )
+                self.refreshConfigurationFileInfo(url: newURL)
+                self.scheduleRuntimeProxyGroupsReload()
             }
             .store(in: &cancellables)
 
-        proxyService.$effectiveConfigURL
+        proxyService.effectiveConfigURLPublisher
             .removeDuplicates { lhs, rhs in
                 lhs.standardizedFileURL == rhs.standardizedFileURL
             }
@@ -897,42 +887,23 @@ final class DashboardViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        proxyService.$processState
+        proxyService.statePublisher
             .dropFirst()
             .removeDuplicates()
             .sink { [weak self] newState in
                 switch newState {
                 case .stopped, .failed, .unexpectedExit:
-                    self?.scheduleRuntimeProxyGroupsReload()
+                    self?.scheduleRuntimeProxyGroupsReload(state: newState)
                 case .starting, .running, .stopping:
                     break
                 }
             }
             .store(in: &cancellables)
-
-        proxyService.$logs
-            .sink { [weak self] newLogs in
-                self?.logs = newLogs
-            }
-            .store(in: &cancellables)
-
-        proxyService.$lastCheckResult
-            .sink { [weak self] newResult in
-                self?.lastCheckResult = newResult
-            }
-            .store(in: &cancellables)
     }
 
     private func bindClashAPIService() {
-        clashAPIService.$status
-            .sink { [weak self] newStatus in
-                self?.apiStatus = newStatus
-            }
-            .store(in: &cancellables)
-
         clashAPIService.$runtimeConfig
             .sink { [weak self] newConfig in
-                self?.runtimeConfig = newConfig
                 self?.rememberOutboundMode(newConfig?.mode)
                 self?.rememberOutboundModeList(newConfig?.modeList)
             }
@@ -940,33 +911,13 @@ final class DashboardViewModel: ObservableObject {
 
         clashAPIService.$traffic
             .sink { [weak self] newTraffic in
-                self?.traffic = newTraffic
                 self?.recordTraffic(newTraffic)
-            }
-            .store(in: &cancellables)
-
-        clashAPIService.$totals
-            .sink { [weak self] newTotals in
-                self?.totals = newTotals
             }
             .store(in: &cancellables)
 
         clashAPIService.$proxies
             .sink { [weak self] newProxies in
-                self?.proxies = newProxies
-                self?.applyRuntimeProxyLiveState()
-            }
-            .store(in: &cancellables)
-
-        clashAPIService.$connections
-            .sink { [weak self] newConnections in
-                self?.connections = newConnections
-            }
-            .store(in: &cancellables)
-
-        clashAPIService.$lastUpdatedAt
-            .sink { [weak self] updatedAt in
-                self?.lastUpdatedAt = updatedAt
+                self?.applyRuntimeProxyLiveState(apiNodes: newProxies)
             }
             .store(in: &cancellables)
     }
@@ -976,11 +927,8 @@ final class DashboardViewModel: ObservableObject {
             profileService.$profiles,
             profileService.$activeProfileID
         )
-        .sink { [weak self] profiles, _ in
-            guard let self else { return }
-            self.profiles = profiles
-            self.activeProfile = self.profileService.activeProfile
-            self.scheduleRuntimeProxyGroupsReload()
+        .sink { [weak self] _, _ in
+            self?.scheduleRuntimeProxyGroupsReload()
         }
         .store(in: &cancellables)
     }
@@ -996,70 +944,6 @@ final class DashboardViewModel: ObservableObject {
             .removeDuplicates()
             .sink { [weak self] _ in
                 self?.scheduleRuntimeProxyGroupsReload()
-            }
-            .store(in: &cancellables)
-    }
-
-    private func bindSystemProxyService() {
-        systemProxyService.$status
-            .sink { [weak self] newStatus in
-                self?.systemProxyStatus = newStatus
-            }
-            .store(in: &cancellables)
-
-        systemProxyService.$configuredEndpoint
-            .sink { [weak self] endpoint in
-                self?.systemProxyEndpoint = endpoint
-            }
-            .store(in: &cancellables)
-
-        systemProxyService.$configurationError
-            .sink { [weak self] message in
-                self?.systemProxyConfigurationError = message
-            }
-            .store(in: &cancellables)
-
-        systemProxyService.$isManagedActive
-            .sink { [weak self] isActive in
-                self?.systemProxyIsManagedActive = isActive
-            }
-            .store(in: &cancellables)
-
-        systemProxyService.$hasPendingBackup
-            .sink { [weak self] hasPendingBackup in
-                self?.systemProxyHasPendingBackup = hasPendingBackup
-            }
-            .store(in: &cancellables)
-
-        systemProxyService.$isBusy
-            .sink { [weak self] isBusy in
-                self?.systemProxyIsBusy = isBusy
-            }
-            .store(in: &cancellables)
-
-        systemProxyService.$errorMessage
-            .sink { [weak self] message in
-                self?.systemProxyError = message
-            }
-            .store(in: &cancellables)
-    }
-
-    private func bindDiagnosticsService() {
-        diagnosticsService.$results
-            .sink { [weak self] results in
-                self?.serviceResults = results
-            }
-            .store(in: &cancellables)
-
-        diagnosticsService.$isChecking
-            .sink { [weak self] isChecking in
-                self?.isCheckingServices = isChecking
-            }
-            .store(in: &cancellables)
-
-        diagnosticsService.$errorMessage
-            .sink { [weak self] message in
-                self?.diagnosticsError = message
             }
             .store(in: &cancellables)
     }
@@ -1083,20 +967,22 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
-    private func refreshConfigurationFileInfo() {
-        guard fileStorage.fileExists(at: activeConfigURL) else {
+    private func refreshConfigurationFileInfo(url: URL? = nil) {
+        let targetURL = url ?? activeConfigURL
+        guard fileStorage.fileExists(at: targetURL) else {
             configFileSizeBytes = nil
             configFileUpdatedAt = nil
             return
         }
 
-        configFileSizeBytes = fileStorage.fileSize(at: activeConfigURL)
-        let attributes = try? FileManager.default.attributesOfItem(atPath: activeConfigURL.path)
+        configFileSizeBytes = fileStorage.fileSize(at: targetURL)
+        let attributes = try? FileManager.default.attributesOfItem(atPath: targetURL.path)
         configFileUpdatedAt = attributes?[.modificationDate] as? Date
     }
 
-    private func refreshMemoryUsage() {
-        memorySnapshot = memoryReader.read(corePID: processState.processIdentifier)
+    private func refreshMemoryUsage(state: SingBoxProcessState? = nil) {
+        let currentState = state ?? processState
+        memorySnapshot = memoryReader.read(corePID: currentState.processIdentifier)
     }
 
     private func startMemorySampling() {
@@ -1109,9 +995,9 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
-    private func scheduleRuntimeProxyGroupsReload() {
-        let state = proxyService.processState
-        guard !state.isRunning, state != .starting else {
+    private func scheduleRuntimeProxyGroupsReload(state: SingBoxProcessState? = nil) {
+        let currentState = state ?? proxyService.processState
+        guard !currentState.isRunning, currentState != .starting else {
             return
         }
 
@@ -1122,12 +1008,12 @@ final class DashboardViewModel: ObservableObject {
 
     private func reloadRuntimeProxyGroups(force: Bool = false) async throws {
         runtimeCatalog = try await runtimeCatalogLoader.catalog(force: force)
-        applyRuntimeProxyLiveState()
+        applyRuntimeProxyLiveState(apiNodes: clashAPIService.proxies)
     }
 
-    private func applyRuntimeProxyLiveState() {
+    private func applyRuntimeProxyLiveState(apiNodes: [ProxyNode]) {
         let liveNodes = Dictionary(
-            proxies.map { ($0.name, $0) },
+            apiNodes.map { ($0.name, $0) },
             uniquingKeysWith: { _, latest in latest }
         )
         runtimeProxyGroups = runtimeCatalog.groups.map { group in

@@ -11,11 +11,11 @@ enum ProxyLatencyState: Equatable {
 /// 代理页视图模型：策略组、节点、切换与延迟测试。
 @MainActor
 final class ProxiesViewModel: ObservableObject {
-    @Published private(set) var status: ClashAPIStatus
+    var status: ClashAPIStatus { clashAPIService.status }
     @Published private(set) var groups: [ProxyNode] = []
     @Published private(set) var nodes: [ProxyNode] = []
-    @Published private(set) var delayResults: [String: Int] = [:]
-    @Published private(set) var failedDelayProxies: Set<String> = []
+    var delayResults: [String: Int] { clashAPIService.delayResults }
+    var failedDelayProxies: Set<String> { clashAPIService.failedDelayProxies }
     @Published private(set) var switchingGroup: String?
     @Published private(set) var isRefreshing = false
     @Published private(set) var isTestingAll = false
@@ -29,8 +29,8 @@ final class ProxiesViewModel: ObservableObject {
     @Published private(set) var catalogErrorMessage: String?
     @Published private(set) var statusMessage: String?
     @Published private(set) var optimisticSelections: [String: String] = [:]
-    @Published private(set) var versionInfo: ClashVersionInfo?
-    @Published private(set) var apiConfiguration: ClashAPIConfiguration?
+    var versionInfo: ClashVersionInfo? { clashAPIService.versionInfo }
+    var apiConfiguration: ClashAPIConfiguration? { clashAPIService.configuration }
     @Published private(set) var globalGroup: ProxyNode?
     @Published private(set) var isGlobalMode = false
     @Published private(set) var hasLoadedRuntimeCatalog = false
@@ -66,11 +66,6 @@ final class ProxiesViewModel: ObservableObject {
         self.profileService = profileService
         self.overridesService = overridesService
         self.runtimeCatalogLoader = runtimeCatalogLoader
-        self.status = clashAPIService.status
-        self.versionInfo = clashAPIService.versionInfo
-        self.apiConfiguration = clashAPIService.configuration
-        self.delayResults = clashAPIService.delayResults
-        self.failedDelayProxies = clashAPIService.failedDelayProxies
         self.isGlobalMode = Self.isGlobal(config: clashAPIService.runtimeConfig)
         self.hasActiveConfiguration = FileManager.default.fileExists(
             atPath: proxyService.activeConfigURL.path
@@ -528,7 +523,7 @@ final class ProxiesViewModel: ObservableObject {
         clashAPIService.$status
             .sink { [weak self] newStatus in
                 guard let self else { return }
-                self.status = newStatus
+                self.objectWillChange.send()
 
                 if !newStatus.isConnected {
                     self.optimisticSelections.removeAll()
@@ -539,7 +534,7 @@ final class ProxiesViewModel: ObservableObject {
                     self.latencyTestCounts.removeAll()
                     self.hasAutoTestedCurrentConnection = false
                 } else {
-                    self.startAutoTestIfNeeded()
+                    self.startAutoTestIfNeeded(connected: true)
                 }
 
                 if newStatus == .connected,
@@ -558,26 +553,26 @@ final class ProxiesViewModel: ObservableObject {
             .store(in: &cancellables)
 
         clashAPIService.$delayResults
-            .sink { [weak self] newResults in
-                self?.delayResults = newResults
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
             }
             .store(in: &cancellables)
 
         clashAPIService.$failedDelayProxies
-            .sink { [weak self] newFailures in
-                self?.failedDelayProxies = newFailures
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
             }
             .store(in: &cancellables)
 
         clashAPIService.$versionInfo
-            .sink { [weak self] newVersion in
-                self?.versionInfo = newVersion
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
             }
             .store(in: &cancellables)
 
         clashAPIService.$configuration
-            .sink { [weak self] newConfiguration in
-                self?.apiConfiguration = newConfiguration
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
             }
             .store(in: &cancellables)
 
@@ -590,7 +585,7 @@ final class ProxiesViewModel: ObservableObject {
     }
 
     private func bindProxyService() {
-        proxyService.$effectiveConfigURL
+        proxyService.effectiveConfigURLPublisher
             .removeDuplicates { lhs, rhs in
                 lhs.standardizedFileURL == rhs.standardizedFileURL
             }
@@ -606,14 +601,14 @@ final class ProxiesViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        proxyService.$processState
+        proxyService.statePublisher
             .dropFirst()
             .removeDuplicates()
             .sink { [weak self] newState in
                 guard let self else { return }
                 switch newState {
                 case .stopped, .failed, .unexpectedExit:
-                    self.reloadCatalogAfterConfigurationChange()
+                    self.reloadCatalogAfterConfigurationChange(state: newState)
                 case .starting, .running, .stopping:
                     break
                 }
@@ -657,9 +652,11 @@ final class ProxiesViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 
-    private func reloadCatalogAfterConfigurationChange() {
-        let state = proxyService.processState
-        guard !state.isRunning, state != .starting else {
+    private func reloadCatalogAfterConfigurationChange(
+        state: SingBoxProcessState? = nil
+    ) {
+        let currentState = state ?? proxyService.processState
+        guard !currentState.isRunning, currentState != .starting else {
             return
         }
 
@@ -711,8 +708,9 @@ final class ProxiesViewModel: ObservableObject {
             || normalized.contains("全局")
     }
 
-    private func startAutoTestIfNeeded() {
-        guard isConnected, !hasAutoTestedCurrentConnection else {
+    private func startAutoTestIfNeeded(connected: Bool? = nil) {
+        let isConnectedNow = connected ?? isConnected
+        guard isConnectedNow, !hasAutoTestedCurrentConnection else {
             return
         }
         guard !nodes.isEmpty else {

@@ -564,7 +564,7 @@ final class ProfilesViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        proxyService.$processState
+        proxyService.statePublisher
             .sink { [weak self] state in
                 self?.processState = state
             }

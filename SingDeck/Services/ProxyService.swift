@@ -2,18 +2,41 @@ import Combine
 import Foundation
 
 /// 代理与内核控制应用服务层，隔离 ViewModel 与底层 SingBoxManager。
+///
+/// 服务本身不复制内核状态，只转发 `SingBoxManager` 的变更；页面通过计算属性读取
+/// 当前值，避免同一状态在多层重复存储。
 @MainActor
 final class ProxyService: ObservableObject {
-    @Published private(set) var processState: SingBoxProcessState
-    @Published private(set) var binaryInfo: SingBoxBinaryInfo
-    @Published private(set) var activeConfigURL: URL
-    @Published private(set) var effectiveConfigURL: URL
-    @Published private(set) var runtimeConfigURL: URL?
-    @Published private(set) var logs: [SingBoxLogEntry]
-    @Published private(set) var lastCheckResult: SingBoxCheckResult?
-
     private let manager: SingBoxManager
     private var cancellables: Set<AnyCancellable> = []
+
+    var processState: SingBoxProcessState {
+        manager.state
+    }
+
+    var binaryInfo: SingBoxBinaryInfo {
+        manager.binaryInfo
+    }
+
+    var activeConfigURL: URL {
+        manager.activeConfigURL
+    }
+
+    var effectiveConfigURL: URL {
+        manager.effectiveConfigURL
+    }
+
+    var runtimeConfigURL: URL? {
+        manager.runtimeConfigURL
+    }
+
+    var logs: [SingBoxLogEntry] {
+        manager.logs
+    }
+
+    var lastCheckResult: SingBoxCheckResult? {
+        manager.lastCheckResult
+    }
 
     var defaultConfigURL: URL {
         manager.defaultConfigURL
@@ -27,17 +50,26 @@ final class ProxyService: ObservableObject {
         manager.appSupportDirectoryURL
     }
 
+    /// 供确实需要 Combine 事件流的调用方使用；不额外持有状态副本。
+    var statePublisher: AnyPublisher<SingBoxProcessState, Never> {
+        manager.$state.eraseToAnyPublisher()
+    }
+
+    var activeConfigURLPublisher: AnyPublisher<URL, Never> {
+        manager.$activeConfigURL.eraseToAnyPublisher()
+    }
+
+    var effectiveConfigURLPublisher: AnyPublisher<URL, Never> {
+        manager.$effectiveConfigURL.eraseToAnyPublisher()
+    }
+
     init(manager: SingBoxManager) {
         self.manager = manager
-        self.processState = manager.state
-        self.binaryInfo = manager.binaryInfo
-        self.activeConfigURL = manager.activeConfigURL
-        self.effectiveConfigURL = manager.effectiveConfigURL
-        self.runtimeConfigURL = manager.runtimeConfigURL
-        self.logs = manager.logs
-        self.lastCheckResult = manager.lastCheckResult
-
-        bindManager()
+        manager.objectWillChange
+            .sink { [weak self] in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
     }
 
     func refreshCoreInfo() async {
@@ -71,49 +103,5 @@ final class ProxyService: ObservableObject {
 
     func terminateCoreSynchronouslyIfNeeded() {
         manager.terminateSynchronouslyIfNeeded()
-    }
-
-    private func bindManager() {
-        manager.$state
-            .sink { [weak self] newState in
-                self?.processState = newState
-            }
-            .store(in: &cancellables)
-
-        manager.$binaryInfo
-            .sink { [weak self] newInfo in
-                self?.binaryInfo = newInfo
-            }
-            .store(in: &cancellables)
-
-        manager.$activeConfigURL
-            .sink { [weak self] newURL in
-                self?.activeConfigURL = newURL
-            }
-            .store(in: &cancellables)
-
-        manager.$effectiveConfigURL
-            .sink { [weak self] newURL in
-                self?.effectiveConfigURL = newURL
-            }
-            .store(in: &cancellables)
-
-        manager.$runtimeConfigURL
-            .sink { [weak self] newURL in
-                self?.runtimeConfigURL = newURL
-            }
-            .store(in: &cancellables)
-
-        manager.$logs
-            .sink { [weak self] newLogs in
-                self?.logs = newLogs
-            }
-            .store(in: &cancellables)
-
-        manager.$lastCheckResult
-            .sink { [weak self] newResult in
-                self?.lastCheckResult = newResult
-            }
-            .store(in: &cancellables)
     }
 }

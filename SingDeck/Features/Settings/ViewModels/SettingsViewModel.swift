@@ -487,7 +487,7 @@ final class SettingsViewModel: ObservableObject {
     }
 
     private func bindProcessState() {
-        proxyService.$processState
+        proxyService.statePublisher
             .sink { [weak self] state in
                 guard let self else { return }
                 self.processState = state
