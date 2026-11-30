@@ -84,6 +84,7 @@
 		D0B002000000000000000004 /* OverridesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000004 /* OverridesService.swift */; };
 		D0B002000000000000000005 /* OverrideExecutionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000005 /* OverrideExecutionService.swift */; };
 		D0B002000000000000000006 /* RuntimeConfigurationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000006 /* RuntimeConfigurationService.swift */; };
+		D0F002000000000000000001 /* RuntimeCatalogLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F001000000000000000001 /* RuntimeCatalogLoader.swift */; };
 		D0B002000000000000000007 /* OverridesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000007 /* OverridesViewModel.swift */; };
 		D0B002000000000000000008 /* OverridesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000008 /* OverridesView.swift */; };
 		D0B002000000000000000009 /* OverrideComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000009 /* OverrideComponents.swift */; };
@@ -105,6 +106,7 @@
 		D0D00200000000000000000B /* DNSOverrideSettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D00100000000000000000B /* DNSOverrideSettingsStore.swift */; };
 		D0D00200000000000000000C /* GeoResourceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D00100000000000000000C /* GeoResourceService.swift */; };
 		D0D005000000000000000001 /* Geo in Resources */ = {isa = PBXBuildFile; fileRef = D0D004000000000000000001 /* Geo */; };
+		D0D005000000000000000002 /* Core in Resources */ = {isa = PBXBuildFile; fileRef = D0D004000000000000000002 /* Core */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -186,6 +188,7 @@
 		D0B001000000000000000004 /* OverridesService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverridesService.swift"; sourceTree = "<group>"; };
 		D0B001000000000000000005 /* OverrideExecutionService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideExecutionService.swift"; sourceTree = "<group>"; };
 		D0B001000000000000000006 /* RuntimeConfigurationService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "RuntimeConfigurationService.swift"; sourceTree = "<group>"; };
+		D0F001000000000000000001 /* RuntimeCatalogLoader.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "RuntimeCatalogLoader.swift"; sourceTree = "<group>"; };
 		D0B001000000000000000007 /* OverridesViewModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverridesViewModel.swift"; sourceTree = "<group>"; };
 		D0B001000000000000000008 /* OverridesView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverridesView.swift"; sourceTree = "<group>"; };
 		D0B001000000000000000009 /* OverrideComponents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideComponents.swift"; sourceTree = "<group>"; };
@@ -207,6 +210,7 @@
 		D0D00100000000000000000B /* DNSOverrideSettingsStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DNSOverrideSettingsStore.swift"; sourceTree = "<group>"; };
 		D0D00100000000000000000C /* GeoResourceService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResourceService.swift"; sourceTree = "<group>"; };
 		D0D004000000000000000001 /* Geo */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Geo; sourceTree = "<group>"; };
+		D0D004000000000000000002 /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Core; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -431,6 +435,7 @@
 			children = (
 				0DB7571B8334F5E7680A9B20 /* Assets.xcassets */,
 				D0D004000000000000000001 /* Geo */,
+				D0D004000000000000000002 /* Core */,
 			);
 			path = "Resources";
 			sourceTree = "<group>";
@@ -548,6 +553,7 @@
 				D0B001000000000000000004 /* OverridesService.swift */,
 				D0B001000000000000000005 /* OverrideExecutionService.swift */,
 				D0B001000000000000000006 /* RuntimeConfigurationService.swift */,
+				D0F001000000000000000001 /* RuntimeCatalogLoader.swift */,
 				C02329BA3821ABA46093D15B /* ClashAPIService.swift */,
 				8F9012A3B4C5D6E7F8091A2B /* SystemProxyService.swift */,
 				D0A002000000000000000008 /* DiagnosticsService.swift */,
@@ -753,6 +759,7 @@
 			files = (
 				5DDBF56ADE2A3FA417AF0D28 /* Assets.xcassets in Resources */,
 				D0D005000000000000000001 /* Geo in Resources */,
+				D0D005000000000000000002 /* Core in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -839,6 +846,7 @@
 				D0B002000000000000000004 /* OverridesService.swift in Sources */,
 				D0B002000000000000000005 /* OverrideExecutionService.swift in Sources */,
 				D0B002000000000000000006 /* RuntimeConfigurationService.swift in Sources */,
+				D0F002000000000000000001 /* RuntimeCatalogLoader.swift in Sources */,
 				D0B002000000000000000007 /* OverridesViewModel.swift in Sources */,
 				D0B002000000000000000008 /* OverridesView.swift in Sources */,
 				D0B002000000000000000009 /* OverrideComponents.swift in Sources */,

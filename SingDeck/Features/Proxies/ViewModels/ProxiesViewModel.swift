@@ -26,6 +26,7 @@ final class ProxiesViewModel: ObservableObject {
     @Published private(set) var groupTestTotalCount = 0
     @Published private(set) var latencyTestCounts: [String: Int] = [:]
     @Published private(set) var errorMessage: String?
+    @Published private(set) var catalogErrorMessage: String?
     @Published private(set) var statusMessage: String?
     @Published private(set) var optimisticSelections: [String: String] = [:]
     @Published private(set) var versionInfo: ClashVersionInfo?
@@ -33,40 +34,19 @@ final class ProxiesViewModel: ObservableObject {
     @Published private(set) var globalGroup: ProxyNode?
     @Published private(set) var isGlobalMode = false
     @Published private(set) var hasLoadedRuntimeCatalog = false
+    @Published private(set) var hasActiveConfiguration: Bool
     @Published private(set) var expandedGroupIDs: Set<String> = []
 
     private let clashAPIService: ClashAPIService
     private let proxyService: ProxyService
     private let profileService: ProfileService
     private let overridesService: OverridesService
-    private let runtimeConfigurationResolver: RuntimeConfigurationResolver
-    private let runtimeCatalogInspector: SingBoxRuntimeProxyCatalogInspector
+    private let runtimeCatalogLoader: RuntimeCatalogLoader
     private var runtimeCatalog: RuntimeProxyCatalog = .empty
-    private var cachedRuntimeCatalog: RuntimeCatalogCacheEntry?
-    private var catalogLoadGeneration = 0
     private var cancellables: Set<AnyCancellable> = []
     private var batchTestTask: Task<Void, Never>?
     private var groupTestTask: Task<Void, Never>?
     private var hasAutoTestedCurrentConnection = false
-
-    private struct RuntimeCatalogSignature: Equatable {
-        let activeProfileID: UUID?
-        let configPath: String
-        let configModifiedAt: TimeInterval
-        let scriptID: UUID?
-        let scriptModifiedAt: TimeInterval
-    }
-
-    private struct RuntimeCatalogPlan {
-        let signature: RuntimeCatalogSignature
-        let runtimeURL: URL?
-        let sourceURL: URL
-    }
-
-    private struct RuntimeCatalogCacheEntry {
-        let signature: RuntimeCatalogSignature
-        let catalog: RuntimeProxyCatalog
-    }
 
     private enum DelayTestOutcome {
         case success
@@ -79,22 +59,22 @@ final class ProxiesViewModel: ObservableObject {
         proxyService: ProxyService,
         profileService: ProfileService,
         overridesService: OverridesService,
-        runtimeConfigurationResolver: RuntimeConfigurationResolver,
-        runtimeCatalogInspector: SingBoxRuntimeProxyCatalogInspector =
-            SingBoxRuntimeProxyCatalogInspector()
+        runtimeCatalogLoader: RuntimeCatalogLoader
     ) {
         self.clashAPIService = clashAPIService
         self.proxyService = proxyService
         self.profileService = profileService
         self.overridesService = overridesService
-        self.runtimeConfigurationResolver = runtimeConfigurationResolver
-        self.runtimeCatalogInspector = runtimeCatalogInspector
+        self.runtimeCatalogLoader = runtimeCatalogLoader
         self.status = clashAPIService.status
         self.versionInfo = clashAPIService.versionInfo
         self.apiConfiguration = clashAPIService.configuration
         self.delayResults = clashAPIService.delayResults
         self.failedDelayProxies = clashAPIService.failedDelayProxies
         self.isGlobalMode = Self.isGlobal(config: clashAPIService.runtimeConfig)
+        self.hasActiveConfiguration = FileManager.default.fileExists(
+            atPath: proxyService.activeConfigURL.path
+        )
         applyLiveState(apiNodes: clashAPIService.proxies)
         bindService()
         bindProxyService()
@@ -104,7 +84,7 @@ final class ProxiesViewModel: ObservableObject {
             do {
                 try await self.reloadRuntimeCatalog()
             } catch {
-                self.errorMessage = error.localizedDescription
+                self.catalogErrorMessage = error.localizedDescription
             }
         }
     }
@@ -291,7 +271,7 @@ final class ProxiesViewModel: ObservableObject {
                 }
                 statusMessage = "已刷新节点与策略组。"
             } catch {
-                errorMessage = error.localizedDescription
+                catalogErrorMessage = error.localizedDescription
             }
         }
     }
@@ -301,9 +281,9 @@ final class ProxiesViewModel: ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await self.reloadRuntimeCatalog(force: true)
+                try await self.reloadRuntimeCatalog()
             } catch {
-                self.errorMessage = error.localizedDescription
+                self.catalogErrorMessage = error.localizedDescription
             }
         }
     }
@@ -540,6 +520,7 @@ final class ProxiesViewModel: ObservableObject {
 
     private func clearBanners() {
         errorMessage = nil
+        catalogErrorMessage = nil
         statusMessage = nil
     }
 
@@ -619,7 +600,7 @@ final class ProxiesViewModel: ObservableObject {
                     do {
                         try await self.reloadRuntimeCatalog()
                     } catch {
-                        self.errorMessage = error.localizedDescription
+                        self.catalogErrorMessage = error.localizedDescription
                     }
                 }
             }
@@ -685,115 +666,22 @@ final class ProxiesViewModel: ObservableObject {
         Task { [weak self] in
             guard let self else { return }
             do {
-                try await self.reloadRuntimeCatalog(force: true)
+                try await self.reloadRuntimeCatalog()
             } catch {
-                self.errorMessage = error.localizedDescription
+                self.catalogErrorMessage = error.localizedDescription
             }
         }
     }
 
     private func reloadRuntimeCatalog(force: Bool = false) async throws {
-        catalogLoadGeneration += 1
-        let generation = catalogLoadGeneration
-        let plan = try makeRuntimeCatalogPlan()
-
-        if !force,
-           let cachedRuntimeCatalog,
-           cachedRuntimeCatalog.signature == plan.signature {
-            runtimeCatalog = cachedRuntimeCatalog.catalog
-            hasLoadedRuntimeCatalog = true
-            applyLiveState(apiNodes: clashAPIService.proxies)
-            startAutoTestIfNeeded()
-            return
-        }
-
-        let inspector = runtimeCatalogInspector
-        let data: Data
-        if let runtimeURL = plan.runtimeURL {
-            data = try await Task.detached(priority: .userInitiated) {
-                do {
-                    return try Data(contentsOf: runtimeURL)
-                } catch {
-                    throw RuntimeProxyCatalogError.unreadable(
-                        error.localizedDescription
-                    )
-                }
-            }.value
-        } else {
-            data = try await runtimeConfigurationResolver
-                .makeArtifact(sourceURL: plan.sourceURL)
-                .jsonData
-        }
-
-        guard generation == catalogLoadGeneration else {
-            return
-        }
-
-        let catalog = try await Task.detached(priority: .userInitiated) {
-            try inspector.catalog(data: data)
-        }.value
-
-        guard generation == catalogLoadGeneration else {
-            return
-        }
-
-        cachedRuntimeCatalog = RuntimeCatalogCacheEntry(
-            signature: plan.signature,
-            catalog: catalog
+        runtimeCatalog = try await runtimeCatalogLoader.catalog(force: force)
+        hasActiveConfiguration = FileManager.default.fileExists(
+            atPath: proxyService.activeConfigURL.path
         )
-        runtimeCatalog = catalog
+        catalogErrorMessage = nil
         hasLoadedRuntimeCatalog = true
         applyLiveState(apiNodes: clashAPIService.proxies)
         startAutoTestIfNeeded()
-    }
-
-    private func makeRuntimeCatalogPlan() throws -> RuntimeCatalogPlan {
-        let state = proxyService.processState
-        let isCoreActive = state.isRunning || state == .starting
-
-        if isCoreActive,
-           let runtimeURL = proxyService.runtimeConfigURL,
-           FileManager.default.fileExists(atPath: runtimeURL.path) {
-            return RuntimeCatalogPlan(
-                signature: RuntimeCatalogSignature(
-                    activeProfileID: profileService.activeProfileID,
-                    configPath: runtimeURL.path,
-                    configModifiedAt: modificationDate(of: runtimeURL),
-                    scriptID: nil,
-                    scriptModifiedAt: 0
-                ),
-                runtimeURL: runtimeURL,
-                sourceURL: proxyService.activeConfigURL
-            )
-        }
-
-        let sourceURL = proxyService.activeConfigURL
-        let script = try runtimeConfigurationResolver.associatedScript(
-            sourceURL: sourceURL
-        )
-        let scriptURL = script.map { overridesService.scriptFileURL(for: $0) }
-
-        return RuntimeCatalogPlan(
-            signature: RuntimeCatalogSignature(
-                activeProfileID: profileService.activeProfileID,
-                configPath: sourceURL.path,
-                configModifiedAt: modificationDate(of: sourceURL),
-                scriptID: script?.id,
-                scriptModifiedAt: scriptURL.map { modificationDate(of: $0) } ?? 0
-            ),
-            runtimeURL: nil,
-            sourceURL: sourceURL
-        )
-    }
-
-    private func modificationDate(of url: URL) -> TimeInterval {
-        guard let attributes = try? FileManager.default.attributesOfItem(
-            atPath: url.path
-        ),
-            let date = attributes[.modificationDate] as? Date else {
-            return 0
-        }
-        return date.timeIntervalSince1970
     }
 
     private func merge(

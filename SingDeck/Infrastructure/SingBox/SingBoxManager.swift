@@ -18,6 +18,7 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
     private let fileStorage: FileStorage
     private let configManager: SingBoxConfig
     private let logReader: SingBoxLogReader
+    private let bundle: Bundle
     private let startupGraceIntervalNanoseconds: UInt64
     private let minimumStopDisplayIntervalNanoseconds: UInt64
 
@@ -41,12 +42,14 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
     init(
         fileStorage: FileStorage = FileStorage(),
         userDefaults: UserDefaults = .standard,
+        bundle: Bundle = .main,
         startupGraceIntervalNanoseconds: UInt64 = 500_000_000,
         minimumStopDisplayIntervalNanoseconds: UInt64 = 800_000_000
     ) {
         self.fileStorage = fileStorage
         self.configManager = SingBoxConfig(fileStorage: fileStorage, userDefaults: userDefaults)
         self.logReader = SingBoxLogReader(fileStorage: fileStorage)
+        self.bundle = bundle
         self.startupGraceIntervalNanoseconds = startupGraceIntervalNanoseconds
         self.minimumStopDisplayIntervalNanoseconds = minimumStopDisplayIntervalNanoseconds
 
@@ -66,6 +69,18 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
     /// 检查 `core/sing-box` 是否存在、可执行，并读取真实版本信息。
     func refreshBinaryInfo() async {
         try? fileStorage.ensureDirectoriesExist()
+
+        // 运行时目录缺少可用内核时，从 App Bundle 内置副本自动安装。
+        switch await installBundledCoreIfNeeded() {
+        case .alreadyInstalled:
+            break
+        case .installedFromBundle:
+            recordSystemLog("已从应用内置副本安装 sing-box 内核。")
+        case .bundleMissing:
+            recordSystemLog("应用内未找到内置 sing-box 内核副本。")
+        case .failed(let message):
+            recordSystemLog("内置 sing-box 内核安装失败：\(message)")
+        }
 
         let executableURL = fileStorage.singBoxExecutableURL
         let exists = fileStorage.fileExists(at: executableURL)
@@ -133,6 +148,57 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
                 rawVersionOutput: nil,
                 errorMessage: error.localizedDescription
             )
+        }
+    }
+
+    /// 内置内核安装结果。
+    private enum CoreInstallOutcome {
+        case alreadyInstalled
+        case installedFromBundle
+        case bundleMissing
+        case failed(String)
+    }
+
+    /// App Bundle 内置的内核副本位置（`Contents/Resources/Core/sing-box`）。
+    private func bundledCoreExecutableURL() -> URL? {
+        [
+            bundle.url(forResource: "sing-box", withExtension: nil, subdirectory: "Core"),
+            bundle.url(forResource: "sing-box", withExtension: nil)
+        ].compactMap { $0 }.first
+    }
+
+    /// 运行时目录没有可用内核时，从 App Bundle 内置副本自动安装；
+    /// 已存在可执行内核时不覆盖，尊重用户手动放置或升级的版本。
+    private func installBundledCoreIfNeeded() async -> CoreInstallOutcome {
+        let targetURL = fileStorage.singBoxExecutableURL
+        if fileStorage.isExecutable(at: targetURL) {
+            return .alreadyInstalled
+        }
+
+        guard let sourceURL = bundledCoreExecutableURL(),
+              fileStorage.fileExists(at: sourceURL) else {
+            return .bundleMissing
+        }
+
+        let temporaryURL = fileStorage.coreDirectoryURL
+            .appendingPathComponent(".sing-box-install-\(UUID().uuidString)")
+        do {
+            try fileStorage.ensureDirectoriesExist()
+            try await Task.detached(priority: .userInitiated) {
+                try FileManager.default.copyItem(at: sourceURL, to: temporaryURL)
+                try FileManager.default.setAttributes(
+                    [.posixPermissions: 0o755],
+                    ofItemAtPath: temporaryURL.path
+                )
+            }.value
+            try? fileStorage.removeItemIfExists(at: targetURL)
+            try FileManager.default.moveItem(at: temporaryURL, to: targetURL)
+            guard fileStorage.isExecutable(at: targetURL) else {
+                return .failed("安装后校验失败：目标文件不可执行")
+            }
+            return .installedFromBundle
+        } catch {
+            return .failed(error.localizedDescription)
         }
     }
 

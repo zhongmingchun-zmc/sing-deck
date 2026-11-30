@@ -303,6 +303,10 @@ struct ProxiesView: View {
             }
         }
 
+        if !viewModel.hasActiveConfiguration {
+            return "尚未选择配置"
+        }
+
         if !viewModel.hasLoadedRuntimeCatalog {
             return "正在读取运行时配置"
         }
@@ -349,6 +353,10 @@ struct ProxiesView: View {
     private var emptyStateDetail: String {
         if hasSearchQuery {
             return "换个关键词，或检查配置是否已加载。"
+        }
+
+        if !viewModel.hasActiveConfiguration {
+            return "请先在「配置」页导入并切换一份配置。"
         }
 
         if !viewModel.hasLoadedRuntimeCatalog {
@@ -553,7 +561,7 @@ struct ProxiesView: View {
     }
 
     private var displayedError: String? {
-        if let errorMessage = viewModel.errorMessage {
+        if let errorMessage = viewModel.errorMessage ?? viewModel.catalogErrorMessage {
             return errorMessage
         }
         if case .failed(let message) = viewModel.status {

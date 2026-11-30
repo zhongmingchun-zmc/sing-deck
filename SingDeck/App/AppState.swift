@@ -19,6 +19,7 @@ final class AppState: ObservableObject {
     let geoResourceService: GeoResourceService
     let dnsSettingsStore: DNSOverrideSettingsStore
     let runtimeConfigurationService: RuntimeConfigurationService
+    let runtimeCatalogLoader: RuntimeCatalogLoader
     let clashAPIService: ClashAPIService
     let systemProxyService: SystemProxyService
     let diagnosticsService: DiagnosticsService
@@ -45,13 +46,14 @@ final class AppState: ObservableObject {
         )
         let geoResourceService = GeoResourceService(fileStorage: fileStorage)
         let dnsSettingsStore = DNSOverrideSettingsStore()
+        let dnsSettingsProvider: DNSOverrideSettingsProvider = {
+            try dnsSettingsStore.load()
+        }
         let runtimeConfigurationService = RuntimeConfigurationService(
             fileStorage: fileStorage,
             executionService: executionService,
             geoResourceProvider: geoResourceService,
-            dnsSettingsProvider: {
-                try dnsSettingsStore.load()
-            }
+            dnsSettingsProvider: dnsSettingsProvider
         )
         let profileService = ProfileService(fileStorage: fileStorage, singBoxManager: manager)
         try? profileService.sanitizeOverrideAssociations(
@@ -62,6 +64,14 @@ final class AppState: ObservableObject {
             profileService: profileService,
             overridesService: overridesService,
             runtimeConfigurationService: runtimeConfigurationService
+        )
+        let runtimeCatalogLoader = RuntimeCatalogLoader(
+            proxyService: proxyService,
+            profileService: profileService,
+            overridesService: overridesService,
+            runtimeConfigurationResolver: runtimeConfigurationResolver,
+            dnsSettingsProvider: dnsSettingsProvider,
+            geoManifestURL: fileStorage.geoManifestURL
         )
         let clashAPIService = ClashAPIService(manager: manager, fileStorage: fileStorage)
         let systemProxyService = SystemProxyService(manager: manager, fileStorage: fileStorage)
@@ -74,6 +84,7 @@ final class AppState: ObservableObject {
         self.geoResourceService = geoResourceService
         self.dnsSettingsStore = dnsSettingsStore
         self.runtimeConfigurationService = runtimeConfigurationService
+        self.runtimeCatalogLoader = runtimeCatalogLoader
         self.clashAPIService = clashAPIService
         self.systemProxyService = systemProxyService
         self.diagnosticsService = diagnosticsService
@@ -82,7 +93,7 @@ final class AppState: ObservableObject {
             clashAPIService: clashAPIService,
             profileService: profileService,
             overridesService: overridesService,
-            runtimeConfigurationResolver: runtimeConfigurationResolver,
+            runtimeCatalogLoader: runtimeCatalogLoader,
             systemProxyService: systemProxyService,
             diagnosticsService: diagnosticsService,
             fileStorage: fileStorage
@@ -103,7 +114,7 @@ final class AppState: ObservableObject {
             proxyService: proxyService,
             profileService: profileService,
             overridesService: overridesService,
-            runtimeConfigurationResolver: runtimeConfigurationResolver
+            runtimeCatalogLoader: runtimeCatalogLoader
         )
         self.connectionsViewModel = ConnectionsViewModel(clashAPIService: clashAPIService)
         self.settingsViewModel = SettingsViewModel(

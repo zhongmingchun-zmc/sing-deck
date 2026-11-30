@@ -75,7 +75,7 @@ SingDeck 是一个**单 Xcode Target 的原生 macOS SwiftUI 应用**，内部�
 
 ### 3.2 内核运行方式
 
-sing-box 不打进 `.app`，运行时固定读取：
+sing-box 以内置副本形式打包进 `.app`（`Contents/Resources/Core/sing-box`）；首次启动或运行时目录缺少可用内核时，由 `SingBoxManager.refreshBinaryInfo()` 自动安装到运行时目录（不覆盖已有可用内核）。运行时固定读取：
 
 ```text
 ~/Library/Application Support/SingDeck/core/sing-box
@@ -579,6 +579,8 @@ Scripts/build.sh debug
 ```text
 ~/Library/Application Support/SingDeck/core/sing-box
 ```
+
+该文件缺失或不可执行时，应用会在启动时从 App Bundle 内置副本自动安装，无需手动放置。
 
 当前验证版本：
 
