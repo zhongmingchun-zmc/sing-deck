@@ -78,11 +78,15 @@ struct RuntimeConfigurationArtifact: Sendable {
     let didApplyOverride: Bool
     let didApplyGeoBinding: Bool
     let didApplyDNSOverride: Bool
+    let didApplyRoutingNormalization: Bool
     let scriptName: String?
     let scriptID: UUID?
     let warnings: [String]
 
     var didTransformConfiguration: Bool {
-        didApplyOverride || didApplyGeoBinding || didApplyDNSOverride
+        didApplyOverride
+            || didApplyGeoBinding
+            || didApplyDNSOverride
+            || didApplyRoutingNormalization
     }
 }

@@ -76,6 +76,83 @@ final class RuntimeConfigurationPipelineTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testNonTunConfigurationDisablesAutoDetectInterface() async throws {
+        let files = try TemporaryTestStorage()
+        defer { files.remove() }
+        try installTestCore(in: files.storage)
+        let source = files.storage.defaultActiveConfigURL
+        let data = try JSONSerialization.data(withJSONObject: [
+            "inbounds": [[
+                "type": "mixed",
+                "tag": "mixed-in",
+                "listen": "127.0.0.1",
+                "listen_port": 65535
+            ]],
+            "outbounds": [["type": "direct", "tag": "direct"]],
+            "route": [
+                "final": "direct",
+                "auto_detect_interface": true
+            ]
+        ])
+        try files.storage.writeDataAtomically(data, to: source)
+        let service = RuntimeConfigurationService(
+            fileStorage: files.storage,
+            dnsSettingsProvider: { .defaults }
+        )
+
+        let artifact = try await service.makeArtifact(sourceURL: source, script: nil)
+        let root = try XCTUnwrap(
+            try JSONSerialization.jsonObject(with: artifact.jsonData)
+                as? [String: Any]
+        )
+        let route = try XCTUnwrap(root["route"] as? [String: Any])
+        XCTAssertEqual(route["auto_detect_interface"] as? Bool, false)
+        XCTAssertTrue(artifact.didApplyRoutingNormalization)
+        XCTAssertTrue(artifact.didTransformConfiguration)
+
+        let preparedURL = try await service.prepareRuntimeConfiguration(
+            sourceURL: source,
+            script: nil
+        )
+        XCTAssertEqual(preparedURL, files.storage.runtimeActiveConfigURL)
+    }
+
+    @MainActor
+    func testTunConfigurationPreservesAutoDetectInterface() async throws {
+        let files = try TemporaryTestStorage()
+        defer { files.remove() }
+        try installTestCore(in: files.storage)
+        let source = files.storage.defaultActiveConfigURL
+        let data = try JSONSerialization.data(withJSONObject: [
+            "inbounds": [[
+                "type": "tun",
+                "tag": "tun-in",
+                "address": ["172.19.0.1/30"],
+                "auto_route": true
+            ]],
+            "outbounds": [["type": "direct", "tag": "direct"]],
+            "route": [
+                "final": "direct",
+                "auto_detect_interface": true
+            ]
+        ])
+        try files.storage.writeDataAtomically(data, to: source)
+        let service = RuntimeConfigurationService(
+            fileStorage: files.storage,
+            dnsSettingsProvider: { .defaults }
+        )
+
+        let artifact = try await service.makeArtifact(sourceURL: source, script: nil)
+        let root = try XCTUnwrap(
+            try JSONSerialization.jsonObject(with: artifact.jsonData)
+                as? [String: Any]
+        )
+        let route = try XCTUnwrap(root["route"] as? [String: Any])
+        XCTAssertEqual(route["auto_detect_interface"] as? Bool, true)
+        XCTAssertFalse(artifact.didApplyRoutingNormalization)
+    }
+
     func testBackgroundFileSnapshotRetainsSummaryAndMetadata() async throws {
         let files = try TemporaryTestStorage()
         defer { files.remove() }

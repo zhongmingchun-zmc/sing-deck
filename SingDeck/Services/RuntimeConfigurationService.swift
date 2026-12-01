@@ -99,7 +99,7 @@ struct RuntimeConfigurationService: Sendable {
             sourceData: sourceData,
             script: script
         )
-        guard let root = try JSONSerialization.jsonObject(
+        guard var root = try JSONSerialization.jsonObject(
             with: outputData,
             options: []
         ) as? [String: Any] else {
@@ -132,12 +132,16 @@ struct RuntimeConfigurationService: Sendable {
             settings: dnsSettings,
             boundRuleSetTags: geoResult.boundTags
         )
+        let routingResult = normalizeRoutingForInboundMode(
+            config: dnsResult.config
+        )
+        root = routingResult.config
 
         let jsonData: Data
         let jsonText: String
         do {
             let compactData = try JSONSerialization.data(
-                withJSONObject: dnsResult.config,
+                withJSONObject: root,
                 options: [.sortedKeys, .withoutEscapingSlashes]
             )
             jsonData = try JSONDocumentFormatter.prettyData(from: compactData)
@@ -159,9 +163,40 @@ struct RuntimeConfigurationService: Sendable {
             didApplyOverride: script != nil,
             didApplyGeoBinding: geoResult.didChange,
             didApplyDNSOverride: dnsResult.didChange,
+            didApplyRoutingNormalization: routingResult.didChange,
             scriptName: script?.name,
             scriptID: script?.id,
-            warnings: geoResult.warnings + dnsResult.warnings
+            warnings: geoResult.warnings
+                + dnsResult.warnings
+                + routingResult.warnings
+        )
+    }
+
+    /// 非 TUN 模式使用系统路由；自动接口检测可能把出站套接字绑定到系统 VPN 的
+    /// utun 接口，导致 DNS 和代理服务器解析报 `network is unreachable`。
+    private func normalizeRoutingForInboundMode(
+        config: [String: Any]
+    ) -> (config: [String: Any], didChange: Bool, warnings: [String]) {
+        guard let inbounds = config["inbounds"] as? [[String: Any]],
+              !inbounds.contains(where: {
+                  ($0["type"] as? String)?
+                      .caseInsensitiveCompare("tun") == .orderedSame
+              }),
+              var route = config["route"] as? [String: Any],
+              route["auto_detect_interface"] as? Bool == true else {
+            return (config, false, [])
+        }
+
+        route["auto_detect_interface"] = false
+        var normalized = config
+        normalized["route"] = route
+        return (
+            normalized,
+            true,
+            [
+                "未检测到 TUN 入站，已关闭 route.auto_detect_interface，"
+                    + "避免出站连接被绑定到系统 VPN 的 utun 接口。"
+            ]
         )
     }
 

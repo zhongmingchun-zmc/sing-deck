@@ -604,6 +604,9 @@ final class ProfilesViewModel: ObservableObject {
         if artifact.didApplyDNSOverride {
             changes.append("Real IP DNS 覆写")
         }
+        if artifact.didApplyRoutingNormalization {
+            changes.append("非 TUN 接口路由归一化")
+        }
         guard !changes.isEmpty else {
             return "「\(profile.name)」没有运行时转换，以下为原始配置。"
         }
