@@ -18,6 +18,8 @@ final class OverridesViewModel: ObservableObject {
     @Published var pendingDeleteScript: OverrideScript?
     @Published var jsonPreview: JSONPreviewContent?
 
+    var persistenceWarning: String? { overridesService.lastErrorMessage }
+
     private let overridesService: OverridesService
     private let profileService: ProfileService
     private let runtimeConfigurationService: RuntimeConfigurationService
@@ -340,6 +342,9 @@ final class OverridesViewModel: ObservableObject {
     }
 
     private func bindService() {
+        overridesService.$lastErrorMessage
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
         overridesService.$scripts
             .sink { [weak self] items in
                 self?.scripts = items

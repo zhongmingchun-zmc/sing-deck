@@ -81,7 +81,7 @@ struct SidebarView: View {
         }
         .background(Color.appSidebarBackground)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SidebarCoreStatusView(viewModel: appState.dashboardViewModel) {
+            SidebarCoreStatusView(model: appState.coreStatusModel) {
                 select(.dashboard)
             }
         }
@@ -247,7 +247,7 @@ private struct SidebarRowFramePreferenceKey: PreferenceKey {
 }
 
 private struct SidebarCoreStatusView: View {
-    @ObservedObject var viewModel: DashboardViewModel
+    @ObservedObject var model: CoreStatusModel
     let action: () -> Void
 
     var body: some View {
@@ -263,7 +263,7 @@ private struct SidebarCoreStatusView: View {
         .padding(.bottom, WorkspaceMetrics.contentBottomPadding)
         .help("打开仪表盘查看 sing-box 内核详情")
         .accessibilityLabel(
-            "sing-box，\(viewModel.statusLabel)，上传 \(viewModel.uploadRateText)，下载 \(viewModel.downloadRateText)"
+            "sing-box，\(model.statusLabel)，上传 \(model.uploadRateText)，下载 \(model.downloadRateText)"
         )
     }
 
@@ -274,11 +274,11 @@ private struct SidebarCoreStatusView: View {
             HStack(spacing: 12) {
                 rateColumn(
                     systemImage: "arrow.up",
-                    text: viewModel.uploadRateText
+                    text: model.uploadRateText
                 )
                 rateColumn(
                     systemImage: "arrow.down",
-                    text: viewModel.downloadRateText
+                    text: model.downloadRateText
                 )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -312,12 +312,12 @@ private struct SidebarCoreStatusView: View {
                 .scaledToFit()
                 .frame(width: 26, height: 26)
                 .saturation(0)
-                .opacity(viewModel.processState.isRunning ? 1 : 0.45)
+                .opacity(model.processState.isRunning ? 1 : 0.45)
         }
         .frame(width: 34, height: 34)
         .animation(
             .easeInOut(duration: 0.28),
-            value: viewModel.processState
+            value: model.processState
         )
     }
 

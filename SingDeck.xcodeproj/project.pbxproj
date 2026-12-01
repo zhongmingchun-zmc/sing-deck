@@ -113,6 +113,29 @@
 		D0F302000000000000000004 /* SingBoxProcessStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000004 /* SingBoxProcessStateTests.swift */; };
 		D0F302000000000000000005 /* DNSConfigurationBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000005 /* DNSConfigurationBuilderTests.swift */; };
 		D0F302000000000000000006 /* ClashSubscriptionConverterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000006 /* ClashSubscriptionConverterTests.swift */; };
+		D0F302000000000000000007 /* SystemProxyCoordinating.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000007 /* SystemProxyCoordinating.swift */; };
+		D0F302000000000000000008 /* SystemProxyCoordinating.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000007 /* SystemProxyCoordinating.swift */; };
+		D0F302000000000000000009 /* ProfileServiceSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000008 /* ProfileServiceSwitchTests.swift */; };
+		D0F30200000000000000000A /* SystemProxyRestartGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000009 /* SystemProxyRestartGuardTests.swift */; };
+		D0F30200000000000000000B /* LogPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F30100000000000000000A /* LogPersistenceTests.swift */; };
+		D0F30200000000000000000C /* PersistenceRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F30100000000000000000B /* PersistenceRecoveryTests.swift */; };
+		D0F602000000000000000001 /* DashboardTrafficSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000001 /* DashboardTrafficSampler.swift */; };
+		D0F602000000000000000002 /* DashboardMemoryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000002 /* DashboardMemoryModel.swift */; };
+		D0F602000000000000000003 /* DashboardRuntimeCatalogModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000003 /* DashboardRuntimeCatalogModel.swift */; };
+		D0F602000000000000000004 /* DashboardModeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000004 /* DashboardModeModel.swift */; };
+		D0F602000000000000000005 /* CoreStatusModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000005 /* CoreStatusModel.swift */; };
+		D0F602000000000000000006 /* DashboardTrafficSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000001 /* DashboardTrafficSampler.swift */; };
+		D0F602000000000000000007 /* DashboardMemoryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000002 /* DashboardMemoryModel.swift */; };
+		D0F602000000000000000008 /* DashboardRuntimeCatalogModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000003 /* DashboardRuntimeCatalogModel.swift */; };
+		D0F602000000000000000009 /* DashboardModeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000004 /* DashboardModeModel.swift */; };
+		D0F60200000000000000000A /* CoreStatusModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000005 /* CoreStatusModel.swift */; };
+		D0F60200000000000000000B /* DashboardModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000006 /* DashboardModelsTests.swift */; };
+		D0F60200000000000000000C /* DashboardModeModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000007 /* DashboardModeModelTests.swift */; };
+		D0F60200000000000000000D /* CoreStatusModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000008 /* CoreStatusModelTests.swift */; };
+		D0F802000000000000000001 /* ClashYAMLBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F801000000000000000001 /* ClashYAMLBoundaryTests.swift */; };
+		D0F802000000000000000002 /* ConcurrencyBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F801000000000000000002 /* ConcurrencyBoundaryTests.swift */; };
+		D0F802000000000000000003 /* RuntimeConfigurationPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F801000000000000000003 /* RuntimeConfigurationPipelineTests.swift */; };
+		D0F802000000000000000004 /* TerminationBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F801000000000000000004 /* TerminationBoundaryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -223,7 +246,24 @@
 		D0F301000000000000000004 /* SingBoxProcessStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingBoxProcessStateTests.swift; sourceTree = "<group>"; };
 		D0F301000000000000000005 /* DNSConfigurationBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNSConfigurationBuilderTests.swift; sourceTree = "<group>"; };
 		D0F301000000000000000006 /* ClashSubscriptionConverterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClashSubscriptionConverterTests.swift; sourceTree = "<group>"; };
+		D0F301000000000000000007 /* SystemProxyCoordinating.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemProxyCoordinating.swift; sourceTree = "<group>"; };
+		D0F301000000000000000008 /* ProfileServiceSwitchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileServiceSwitchTests.swift; sourceTree = "<group>"; };
+		D0F301000000000000000009 /* SystemProxyRestartGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemProxyRestartGuardTests.swift; sourceTree = "<group>"; };
 		D0F300000000000000000003 /* SingDeckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SingDeckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0F30100000000000000000A /* LogPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogPersistenceTests.swift; sourceTree = "<group>"; };
+		D0F30100000000000000000B /* PersistenceRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceRecoveryTests.swift; sourceTree = "<group>"; };
+		D0F601000000000000000001 /* DashboardTrafficSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardTrafficSampler.swift; sourceTree = "<group>"; };
+		D0F601000000000000000002 /* DashboardMemoryModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardMemoryModel.swift; sourceTree = "<group>"; };
+		D0F601000000000000000003 /* DashboardRuntimeCatalogModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardRuntimeCatalogModel.swift; sourceTree = "<group>"; };
+		D0F601000000000000000004 /* DashboardModeModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardModeModel.swift; sourceTree = "<group>"; };
+		D0F601000000000000000005 /* CoreStatusModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreStatusModel.swift; sourceTree = "<group>"; };
+		D0F601000000000000000006 /* DashboardModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardModelsTests.swift; sourceTree = "<group>"; };
+		D0F601000000000000000007 /* DashboardModeModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardModeModelTests.swift; sourceTree = "<group>"; };
+		D0F601000000000000000008 /* CoreStatusModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreStatusModelTests.swift; sourceTree = "<group>"; };
+		D0F801000000000000000001 /* ClashYAMLBoundaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClashYAMLBoundaryTests.swift; sourceTree = "<group>"; };
+		D0F801000000000000000002 /* ConcurrencyBoundaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConcurrencyBoundaryTests.swift; sourceTree = "<group>"; };
+		D0F801000000000000000003 /* RuntimeConfigurationPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeConfigurationPipelineTests.swift; sourceTree = "<group>"; };
+		D0F801000000000000000004 /* TerminationBoundaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminationBoundaryTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -511,6 +551,7 @@
 				D94367523CF8564D43901253 /* SingBoxManaging.swift */,
 				A1F5E30495A6C4948E00C1A4 /* ProfileManaging.swift */,
 				E7BB705429250C52C92DDF65 /* ClashAPIClientProtocol.swift */,
+				D0F301000000000000000007 /* SystemProxyCoordinating.swift */,
 				D0D001000000000000000005 /* GeoResourceProviding.swift */,
 			);
 			path = "Protocols";
@@ -554,6 +595,10 @@
 			isa = PBXGroup;
 			children = (
 				3725859BB9D038A15DA659CA /* DashboardViewModel.swift */,
+				D0F601000000000000000001 /* DashboardTrafficSampler.swift */,
+				D0F601000000000000000002 /* DashboardMemoryModel.swift */,
+				D0F601000000000000000003 /* DashboardRuntimeCatalogModel.swift */,
+				D0F601000000000000000004 /* DashboardModeModel.swift */,
 			);
 			path = "ViewModels";
 			sourceTree = "<group>";
@@ -570,6 +615,7 @@
 			isa = PBXGroup;
 			children = (
 				25790B443C691401E0C50BB4 /* ProxyService.swift */,
+				D0F601000000000000000005 /* CoreStatusModel.swift */,
 				9E84DB9C5E0BAFC4CAD1EE2A /* ProfileService.swift */,
 				D0B001000000000000000004 /* OverridesService.swift */,
 				D0B001000000000000000005 /* OverrideExecutionService.swift */,
@@ -729,6 +775,17 @@
 				D0F301000000000000000004 /* SingBoxProcessStateTests.swift */,
 				D0F301000000000000000005 /* DNSConfigurationBuilderTests.swift */,
 				D0F301000000000000000006 /* ClashSubscriptionConverterTests.swift */,
+				D0F301000000000000000008 /* ProfileServiceSwitchTests.swift */,
+				D0F301000000000000000009 /* SystemProxyRestartGuardTests.swift */,
+				D0F30100000000000000000A /* LogPersistenceTests.swift */,
+				D0F30100000000000000000B /* PersistenceRecoveryTests.swift */,
+				D0F601000000000000000006 /* DashboardModelsTests.swift */,
+				D0F601000000000000000007 /* DashboardModeModelTests.swift */,
+				D0F601000000000000000008 /* CoreStatusModelTests.swift */,
+				D0F801000000000000000001 /* ClashYAMLBoundaryTests.swift */,
+				D0F801000000000000000002 /* ConcurrencyBoundaryTests.swift */,
+				D0F801000000000000000003 /* RuntimeConfigurationPipelineTests.swift */,
+				D0F801000000000000000004 /* TerminationBoundaryTests.swift */,
 			);
 			path = SingDeckTests;
 			sourceTree = "<group>";
@@ -858,6 +915,11 @@
 				D0C002000000000000000001 /* SingBoxResidualProcessDetector.swift in Sources */,
 				816CE1FB323573623B286649 /* ProxyService.swift in Sources */,
 				A56029B2A5F2493A4A0879F2 /* DashboardViewModel.swift in Sources */,
+				D0F602000000000000000001 /* DashboardTrafficSampler.swift in Sources */,
+				D0F602000000000000000002 /* DashboardMemoryModel.swift in Sources */,
+				D0F602000000000000000003 /* DashboardRuntimeCatalogModel.swift in Sources */,
+				D0F602000000000000000004 /* DashboardModeModel.swift in Sources */,
+				D0F602000000000000000005 /* CoreStatusModel.swift in Sources */,
 				9C81FAD0ECDC873499C50007 /* ConfigProfile.swift in Sources */,
 				FF90C156520A73A48A6BBBD7 /* ProfileError.swift in Sources */,
 				E4546340146B4EA99CA9BA27 /* ProfileManaging.swift in Sources */,
@@ -868,6 +930,7 @@
 				9278CDBAD8479B3181CD78AC /* ConnectionInfo.swift in Sources */,
 				49997F00E02B64001B680977 /* ClashAPIError.swift in Sources */,
 				C3D60B875D6468214EAB51CE /* ClashAPIClientProtocol.swift in Sources */,
+				D0F302000000000000000007 /* SystemProxyCoordinating.swift in Sources */,
 				F7AB09A9BB24D6DAC4E37401 /* SingBoxAPIClient.swift in Sources */,
 				DFA8948CE2DF2A77F716B11B /* ClashAPIWebSocketClient.swift in Sources */,
 				E417B515DEFD217653B5C0B7 /* ClashAPIConfigurationLoader.swift in Sources */,
@@ -994,6 +1057,23 @@
 				D0F302000000000000000004 /* SingBoxProcessStateTests.swift in Sources */,
 				D0F302000000000000000005 /* DNSConfigurationBuilderTests.swift in Sources */,
 				D0F302000000000000000006 /* ClashSubscriptionConverterTests.swift in Sources */,
+				D0F302000000000000000008 /* SystemProxyCoordinating.swift in Sources */,
+				D0F302000000000000000009 /* ProfileServiceSwitchTests.swift in Sources */,
+				D0F30200000000000000000A /* SystemProxyRestartGuardTests.swift in Sources */,
+				D0F30200000000000000000B /* LogPersistenceTests.swift in Sources */,
+				D0F30200000000000000000C /* PersistenceRecoveryTests.swift in Sources */,
+				D0F602000000000000000006 /* DashboardTrafficSampler.swift in Sources */,
+				D0F602000000000000000007 /* DashboardMemoryModel.swift in Sources */,
+				D0F602000000000000000008 /* DashboardRuntimeCatalogModel.swift in Sources */,
+				D0F602000000000000000009 /* DashboardModeModel.swift in Sources */,
+				D0F60200000000000000000A /* CoreStatusModel.swift in Sources */,
+				D0F60200000000000000000B /* DashboardModelsTests.swift in Sources */,
+				D0F60200000000000000000C /* DashboardModeModelTests.swift in Sources */,
+				D0F60200000000000000000D /* CoreStatusModelTests.swift in Sources */,
+				D0F802000000000000000001 /* ClashYAMLBoundaryTests.swift in Sources */,
+				D0F802000000000000000002 /* ConcurrencyBoundaryTests.swift in Sources */,
+				D0F802000000000000000003 /* RuntimeConfigurationPipelineTests.swift in Sources */,
+				D0F802000000000000000004 /* TerminationBoundaryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

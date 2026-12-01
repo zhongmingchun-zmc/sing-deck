@@ -99,9 +99,55 @@ enum ProfileImportConflictResolution: Equatable, Sendable {
     case keepBothAsCopy
 }
 
-/// 切换配置后的执行结果。
-struct ProfileSwitchResult: Equatable, Sendable {
-    let profile: ConfigProfile
-    let backupURL: URL?
-    let didRestartCore: Bool
+/// 切换配置的结果语义：区分成功、失败已回滚与回滚不完整。
+enum ProfileSwitchResult: Equatable, Sendable {
+    /// 切换成功且内核未重启（切换前内核本来就未运行）。
+    case switchedWithoutRestart(profile: ConfigProfile, backupURL: URL?)
+    /// 切换成功并重启了内核以加载新配置。
+    case switchedWithRestart(profile: ConfigProfile, backupURL: URL?)
+    /// 新配置启动失败，已回滚旧配置；`oldCoreRunning` 表示旧内核是否恢复运行。
+    case rolledBack(
+        profile: ConfigProfile,
+        backupURL: URL?,
+        coreError: String,
+        oldCoreRunning: Bool
+    )
+    /// 切换失败且回滚自身也未完成：`active.json` 或索引可能未恢复到切换前状态。
+    case rollbackIncomplete(
+        profile: ConfigProfile,
+        backupURL: URL?,
+        rollbackError: String,
+        coreError: String
+    )
+}
+
+extension ProfileSwitchResult {
+    /// 切换成功后展示的正面状态文案；失败与回滚场景为 nil。
+    var statusMessage: String? {
+        switch self {
+        case .switchedWithoutRestart(let profile, _):
+            return "已切换当前配置为「\(profile.name)」。"
+        case .switchedWithRestart(let profile, _):
+            return "已切换至「\(profile.name)」并重启 sing-box 内核。"
+        case .rolledBack, .rollbackIncomplete:
+            return nil
+        }
+    }
+
+    /// 需要以警示形式展示给用户的内容；纯成功切换为 nil。
+    ///
+    /// 「已回滚但内核未恢复」与「回滚不完整」必须显式暴露两步错误，不允许静默。
+    var failureMessage: String? {
+        switch self {
+        case .rolledBack(_, _, let coreError, let oldCoreRunning):
+            if oldCoreRunning {
+                return "新配置启动失败，已回滚旧配置并恢复内核运行。\n原因：\(coreError)"
+            }
+            return "已回滚配置但内核未能恢复。\n原因：\(coreError)"
+        case .rollbackIncomplete(_, _, let rollbackError, let coreError):
+            return "切换失败且回滚不完整，请人工检查 active.json 与内核状态。\n新配置失败：\(coreError)\n回滚失败：\(rollbackError)"
+        case .switchedWithoutRestart, .switchedWithRestart:
+            return nil
+        }
+    }
 }

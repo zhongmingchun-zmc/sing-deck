@@ -11,7 +11,9 @@ protocol SystemProxyClientProtocol: Sendable {
 }
 
 /// 封装 macOS 原生 `/usr/sbin/networksetup`，负责读取、写入和恢复系统代理。
-final class NetworksetupSystemProxyClient: SystemProxyClientProtocol, @unchecked Sendable {
+/// 仅持有不可变的 runner / executableURL，所有解析与命令数组均为调用栈局部值。
+/// runner 契约要求 Sendable；实例不共享可变代理状态，无需 unchecked 承诺。
+final class NetworksetupSystemProxyClient: SystemProxyClientProtocol {
     private let runner: SystemProxyCommandRunning
     private let executableURL: URL
 

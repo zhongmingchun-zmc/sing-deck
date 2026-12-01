@@ -16,6 +16,7 @@ protocol SingBoxManaging: AnyObject {
     var logFileURL: URL { get }
     var appSupportDirectoryURL: URL { get }
     var logs: [SingBoxLogEntry] { get }
+    var logStorageErrorMessage: String? { get }
     var lastCheckResult: SingBoxCheckResult? { get }
 
     var statePublisher: AnyPublisher<SingBoxProcessState, Never> { get }

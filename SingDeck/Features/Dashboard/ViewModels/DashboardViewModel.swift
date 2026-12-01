@@ -5,47 +5,27 @@ import Foundation
 /// 仪表盘视图模型：内核状态、实时流量、当前节点与最近活动连接。
 @MainActor
 final class DashboardViewModel: ObservableObject {
-    struct TrafficSample: Identifiable, Equatable {
-        let id: UUID
-        let receivedAt: Date
-        let uploadBytesPerSecond: Int64
-        let downloadBytesPerSecond: Int64
-
-        init(
-            id: UUID = UUID(),
-            receivedAt: Date,
-            uploadBytesPerSecond: Int64,
-            downloadBytesPerSecond: Int64
-        ) {
-            self.id = id
-            self.receivedAt = receivedAt
-            self.uploadBytesPerSecond = uploadBytesPerSecond
-            self.downloadBytesPerSecond = downloadBytesPerSecond
-        }
-    }
+    typealias TrafficSample = DashboardTrafficSampler.TrafficSample
 
     var processState: SingBoxProcessState { proxyService.processState }
     var binaryInfo: SingBoxBinaryInfo { proxyService.binaryInfo }
     var activeConfigURL: URL { proxyService.activeConfigURL }
     var logs: [SingBoxLogEntry] { proxyService.logs }
     var lastCheckResult: SingBoxCheckResult? { proxyService.lastCheckResult }
-
     @Published private(set) var isValidating = false
     @Published private(set) var actionErrorMessage: String?
-
+    var runtimeCatalogError: String? { runtimeCatalogModel.runtimeCatalogError }
     var apiStatus: ClashAPIStatus { clashAPIService.status }
-    var traffic: TrafficSnapshot { clashAPIService.traffic }
-    var totals: TrafficTotals { clashAPIService.totals }
-    @Published private(set) var trafficSamples: [TrafficSample] = []
+    var traffic: TrafficSnapshot { trafficSampler.traffic }
+    var totals: TrafficTotals { trafficSampler.totals }
+    var trafficSamples: [TrafficSample] { trafficSampler.trafficSamples }
     var proxies: [ProxyNode] { clashAPIService.proxies }
     var connections: [ClashConnection] { clashAPIService.connections }
     var lastUpdatedAt: Date? { clashAPIService.lastUpdatedAt }
     var runtimeConfig: ClashRuntimeConfig? { clashAPIService.runtimeConfig }
-    @Published private(set) var lastSelectedModeRawValue: String?
-    /// 用户显式选择的出站模式偏好；内核启动后自动应用。
-    @Published private(set) var outboundModePreference: String?
-    @Published private(set) var runtimeProxyGroups: [ProxyNode] = []
-
+    var lastSelectedModeRawValue: String? { modeModel.lastSelectedModeRawValue }
+    var outboundModePreference: String? { modeModel.outboundModePreference }
+    var runtimeProxyGroups: [ProxyNode] { runtimeCatalogModel.runtimeProxyGroups }
     var activeProfile: ConfigProfile? { profileService.activeProfile }
     var profiles: [ConfigProfile] { profileService.profiles }
     @Published private(set) var isSwitchingProfile = false
@@ -53,7 +33,6 @@ final class DashboardViewModel: ObservableObject {
     @Published private(set) var configFileUpdatedAt: Date?
     @Published private(set) var configurationSummary: SingBoxConfigurationSummary
     @Published private(set) var localNetworkInfo: LocalNetworkInfo
-
     var systemProxyStatus: SystemProxyStatus { systemProxyService.status }
     var systemProxyEndpoint: SystemProxyEndpoint? { systemProxyService.configuredEndpoint }
     var systemProxyConfigurationError: String? { systemProxyService.configurationError }
@@ -61,46 +40,36 @@ final class DashboardViewModel: ObservableObject {
     var systemProxyHasPendingBackup: Bool { systemProxyService.hasPendingBackup }
     var systemProxyIsBusy: Bool { systemProxyService.isBusy }
     var systemProxyError: String? { systemProxyService.errorMessage }
-
     var serviceResults: [ServiceProbeResult] { diagnosticsService.results }
     var isCheckingServices: Bool { diagnosticsService.isChecking }
     var diagnosticsError: String? { diagnosticsService.errorMessage }
-    @Published private(set) var memorySnapshot: ProcessMemorySnapshot?
-
-    @Published private(set) var isUpdatingMode = false
-    @Published private(set) var pendingModeRawValue: String?
-    @Published private(set) var modeErrorMessage: String?
-    /// 虚拟网卡偏好：当前仅做 View 持久化，尚未接入 TUN 后端。
+    var memorySnapshot: ProcessMemorySnapshot? { memoryModel.memorySnapshot }
+    var isUpdatingMode: Bool { modeModel.isUpdatingMode }
+    var pendingModeRawValue: String? { modeModel.pendingModeRawValue }
+    var modeErrorMessage: String? { modeModel.modeErrorMessage }
+    /// 虚拟网卡偏好：仅做 View 持久化，尚未接入 TUN 后端。
     @Published private(set) var tunPreferenceEnabled: Bool
-    @Published private(set) var peakUploadBytesPerSecond: Int64 = 0
-    @Published private(set) var peakDownloadBytesPerSecond: Int64 = 0
+    var peakUploadBytesPerSecond: Int64 { trafficSampler.peakUploadBytesPerSecond }
+    var peakDownloadBytesPerSecond: Int64 { trafficSampler.peakDownloadBytesPerSecond }
 
+    let trafficSampler: DashboardTrafficSampler
+    let memoryModel: DashboardMemoryModel
+    let runtimeCatalogModel: DashboardRuntimeCatalogModel
+    let modeModel: DashboardModeModel
+    private let coreStatusModel: CoreStatusModel
     private let proxyService: ProxyService
     private let clashAPIService: ClashAPIService
     private let profileService: ProfileService
     private let overridesService: OverridesService
-    private let runtimeCatalogLoader: RuntimeCatalogLoader
     private let systemProxyService: SystemProxyService
     private let diagnosticsService: DiagnosticsService
     private let fileStorage: FileStorage
     private let localIPProvider: LocalIPProvider
     private let configurationInspector: SingBoxConfigurationInspector
-    private let memoryReader: ProcessMemoryReader
     private let userDefaults: UserDefaults
-    private let maximumTrafficSampleCount = 60
-    private static let lastOutboundModeDefaultsKey =
-        "SingDeck.Dashboard.LastOutboundMode"
-    private static let lastOutboundModeListDefaultsKey =
-        "SingDeck.Dashboard.LastOutboundModeList"
-    private static let outboundModePreferenceDefaultsKey =
-        "SingDeck.Dashboard.OutboundModePreference"
-    private static let tunPreferenceDefaultsKey =
-        "SingDeck.Dashboard.TunPreferenceEnabled"
+    private static let tunPreferenceDefaultsKey = "SingDeck.Dashboard.TunPreferenceEnabled"
     private var cancellables: Set<AnyCancellable> = []
-    private var memorySamplingTask: Task<Void, Never>?
-    private var modeUpdateGeneration = 0
-    private var didApplyPersistedModeForCurrentRun = false
-    private var runtimeCatalog: RuntimeProxyCatalog = .empty
+    private var configurationRefreshGeneration = 0
 
     init(
         proxyService: ProxyService,
@@ -114,94 +83,49 @@ final class DashboardViewModel: ObservableObject {
         localIPProvider: LocalIPProvider = LocalIPProvider(),
         configurationInspector: SingBoxConfigurationInspector = SingBoxConfigurationInspector(),
         memoryReader: ProcessMemoryReader = ProcessMemoryReader(),
-        userDefaults: UserDefaults = .standard
+        userDefaults: UserDefaults = .standard,
+        coreStatusModel: CoreStatusModel? = nil
     ) {
         self.proxyService = proxyService
         self.clashAPIService = clashAPIService
         self.profileService = profileService
         self.overridesService = overridesService
-        self.runtimeCatalogLoader = runtimeCatalogLoader
         self.systemProxyService = systemProxyService
         self.diagnosticsService = diagnosticsService
         self.fileStorage = fileStorage
         self.localIPProvider = localIPProvider
         self.configurationInspector = configurationInspector
-        self.memoryReader = memoryReader
         self.userDefaults = userDefaults
-
-        let preferredMode = userDefaults.string(
-            forKey: Self.outboundModePreferenceDefaultsKey
+        self.coreStatusModel = coreStatusModel ?? CoreStatusModel(
+            proxyService: proxyService, clashAPIService: clashAPIService
         )
-        self.outboundModePreference = preferredMode
-        self.lastSelectedModeRawValue =
-            userDefaults.string(forKey: Self.lastOutboundModeDefaultsKey)
-            ?? preferredMode
-            ?? "rule"
-        self.tunPreferenceEnabled = userDefaults.bool(
-            forKey: Self.tunPreferenceDefaultsKey
+        self.trafficSampler = DashboardTrafficSampler(
+            proxyService: proxyService, clashAPIService: clashAPIService
         )
-        self.configFileSizeBytes = nil
-        self.configFileUpdatedAt = nil
+        self.memoryModel = DashboardMemoryModel(proxyService: proxyService, memoryReader: memoryReader)
+        self.runtimeCatalogModel = DashboardRuntimeCatalogModel(
+            loader: runtimeCatalogLoader, proxyService: proxyService,
+            clashAPIService: clashAPIService, profileService: profileService,
+            overridesService: overridesService
+        )
+        self.modeModel = DashboardModeModel(
+            proxyService: proxyService, clashAPIService: clashAPIService, userDefaults: userDefaults
+        )
+        self.tunPreferenceEnabled = userDefaults.bool(forKey: Self.tunPreferenceDefaultsKey)
         self.configurationSummary = .unavailable
         self.localNetworkInfo = .unavailable
-        self.memorySnapshot = nil
 
         bindServiceInvalidations()
         bindProxyService()
-        bindClashAPIService()
-        bindProfileService()
-        bindOverrideService()
         refreshSupplementalData()
-        startMemorySampling()
-        Task { [weak self] in
-            guard let self else { return }
-            try? await self.reloadRuntimeProxyGroups()
-        }
-    }
-
-    deinit {
-        memorySamplingTask?.cancel()
     }
 
     // MARK: - Kernel state
 
-    var statusLabel: String {
-        processState.displayLabel
-    }
-
-    var coreHeadline: String {
-        switch processState {
-        case .stopped:
-            return "内核已停止"
-        case .starting:
-            return "正在启动内核"
-        case .running:
-            return "内核运行中"
-        case .stopping:
-            return "正在停止内核"
-        case .failed:
-            return "内核启动失败"
-        case .unexpectedExit:
-            return "内核异常退出"
-        }
-    }
-
-    var coreStatusIcon: String {
-        switch processState {
-        case .stopped:
-            return "power.circle"
-        case .starting, .stopping:
-            return "arrow.triangle.2.circlepath"
-        case .running:
-            return "bolt.horizontal.circle.fill"
-        case .failed, .unexpectedExit:
-            return "exclamationmark.triangle.fill"
-        }
-    }
-
-    var statusDetail: String {
-        processState.detailMessage
-    }
+    var statusLabel: String { coreStatusModel.statusLabel }
+    var coreHeadline: String { coreStatusModel.coreHeadline }
+    var coreStatusIcon: String { coreStatusModel.coreStatusIcon }
+    var statusDetail: String { coreStatusModel.statusDetail }
 
     var statusBadgeStyle: StatusBadge.Style {
         switch processState {
@@ -216,33 +140,14 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
-    var binaryVersionDisplay: String {
-        if let version = binaryInfo.version {
-            return "sing-box \(version)"
-        }
-        if !binaryInfo.exists {
-            return "未检测到内核文件"
-        }
-        if !binaryInfo.isExecutable {
-            return "内核文件不可执行"
-        }
-        return "版本未知"
-    }
+    var binaryVersionDisplay: String { coreStatusModel.binaryVersionDisplay }
 
     var configFileExists: Bool {
         FileManager.default.fileExists(atPath: activeConfigURL.path)
     }
 
-    var activeConfigName: String {
-        activeConfigURL.lastPathComponent
-    }
-
-    var coreStartedAt: Date? {
-        if case .running(_, let startedAt) = processState {
-            return startedAt
-        }
-        return nil
-    }
+    var activeConfigName: String { coreStatusModel.activeConfigName }
+    var coreStartedAt: Date? { coreStatusModel.coreStartedAt }
 
     var canStart: Bool {
         processState.canStart && !isValidating && binaryInfo.isReady
@@ -257,8 +162,13 @@ final class DashboardViewModel: ObservableObject {
     }
 
     var displayedErrorMessage: String? {
-        if let actionErrorMessage, !actionErrorMessage.isEmpty {
-            return actionErrorMessage
+        let messages = [
+            actionErrorMessage, runtimeCatalogError,
+            profileService.lastIndexLoadError, profileService.lastErrorMessage,
+            overridesService.lastErrorMessage, proxyService.logStorageErrorMessage
+        ].compactMap { $0 }.filter { !$0.isEmpty }
+        if !messages.isEmpty {
+            return messages.joined(separator: "\n")
         }
         switch processState {
         case .failed(let message):
@@ -318,25 +228,11 @@ final class DashboardViewModel: ObservableObject {
         return apiStatus.displayLabel
     }
 
-    var uploadRateText: String {
-        traffic.uploadBytesPerSecond.formattedRate()
-    }
-
-    var downloadRateText: String {
-        traffic.downloadBytesPerSecond.formattedRate()
-    }
-
-    var uploadTotalText: String {
-        totals.uploadTotal.formattedByteCount()
-    }
-
-    var downloadTotalText: String {
-        totals.downloadTotal.formattedByteCount()
-    }
-
-    var memoryText: String {
-        totals.memoryBytes.formattedByteCount()
-    }
+    var uploadRateText: String { trafficSampler.uploadRateText }
+    var downloadRateText: String { trafficSampler.downloadRateText }
+    var uploadTotalText: String { trafficSampler.uploadTotalText }
+    var downloadTotalText: String { trafficSampler.downloadTotalText }
+    var memoryText: String { trafficSampler.memoryText }
 
     var selectionChain: [String] {
         guard processState.isRunning, apiStatus.isConnected, !proxies.isEmpty else {
@@ -409,17 +305,9 @@ final class DashboardViewModel: ObservableObject {
         return "\(group.groupMembers.count) 个成员"
     }
 
-    var peakUploadRateText: String {
-        peakUploadBytesPerSecond.formattedRate()
-    }
-
-    var peakDownloadRateText: String {
-        peakDownloadBytesPerSecond.formattedRate()
-    }
-
-    var proxyGroups: [ProxyNode] {
-        runtimeProxyGroups.filter { $0.name != "GLOBAL" }
-    }
+    var peakUploadRateText: String { trafficSampler.peakUploadRateText }
+    var peakDownloadRateText: String { trafficSampler.peakDownloadRateText }
+    var proxyGroups: [ProxyNode] { runtimeCatalogModel.proxyGroups }
 
     var configDisplayName: String {
         activeProfile?.name ?? activeConfigName
@@ -463,81 +351,11 @@ final class DashboardViewModel: ObservableObject {
         return .inactive
     }
 
-    var supportedModes: [ClashModeOption] {
-        var rawModes = runtimeConfig?.modeList ?? []
-        if let currentMode = runtimeConfig?.mode,
-           !currentMode.isEmpty,
-           !rawModes.contains(where: {
-               $0.caseInsensitiveCompare(currentMode) == .orderedSame
-           }) {
-            rawModes.append(currentMode)
-        }
-        if rawModes.isEmpty {
-            rawModes = userDefaults.stringArray(
-                forKey: Self.lastOutboundModeListDefaultsKey
-            ) ?? []
-        }
-        if rawModes.isEmpty {
-            rawModes = ["rule", "global", "direct"]
-        }
-        for candidate in [outboundModePreference, lastSelectedModeRawValue] {
-            guard let candidate,
-                  !candidate.isEmpty,
-                  !rawModes.contains(where: {
-                      $0.caseInsensitiveCompare(candidate) == .orderedSame
-                  }),
-                  !rawModes.contains(where: {
-                      ClashModeOption(rawValue: $0).title
-                          == ClashModeOption(rawValue: candidate).title
-                  }) else {
-                continue
-            }
-            rawModes.append(candidate)
-        }
-
-        var seenTitles = Set<String>()
-        var options: [ClashModeOption] = []
-        for rawMode in rawModes where !rawMode.isEmpty {
-            let option = ClashModeOption(rawValue: rawMode)
-            guard seenTitles.insert(option.title.lowercased()).inserted else {
-                continue
-            }
-            options.append(option)
-        }
-        return options
-    }
-
-    var currentModeRawValue: String? {
-        runtimeConfig?.mode
-    }
-
-    var currentModeDisplay: String {
-        guard let currentModeRawValue else { return "未读取" }
-        return ClashModeOption(rawValue: currentModeRawValue).title
-    }
-
-    var displayedModeRawValue: String? {
-        let candidate = pendingModeRawValue
-            ?? currentModeRawValue
-            ?? outboundModePreference
-            ?? lastSelectedModeRawValue
-        guard let candidate else { return nil }
-
-        let modes = supportedModes
-        if let exact = modes.first(where: {
-            $0.rawValue.caseInsensitiveCompare(candidate) == .orderedSame
-        }) {
-            return exact.rawValue
-        }
-
-        let title = ClashModeOption(rawValue: candidate).title
-        return modes.first(where: { $0.title == title })?.rawValue
-            ?? candidate
-    }
-
-    var canChangeMode: Bool {
-        apiStatus.isConnected && runtimeConfig != nil
-    }
+    var supportedModes: [ClashModeOption] { modeModel.supportedModes }
+    var currentModeRawValue: String? { modeModel.currentModeRawValue }
+    var currentModeDisplay: String { modeModel.currentModeDisplay }
+    var displayedModeRawValue: String? { modeModel.displayedModeRawValue }
+    var canChangeMode: Bool { modeModel.canChangeMode }
 
     var isCoreRunning: Bool {
         processState.isRunning
@@ -640,27 +458,11 @@ final class DashboardViewModel: ObservableObject {
         return hasTunInbound ? .warning : .inactive
     }
 
-    var applicationMemoryText: String {
-        memorySnapshot?.applicationBytes?.formattedByteCount() ?? "—"
-    }
-
-    var coreMemoryText: String {
-        memorySnapshot?.coreBytes?.formattedByteCount() ?? "—"
-    }
-
-    var totalMemoryText: String {
-        memorySnapshot?.totalBytes.formattedByteCount() ?? "—"
-    }
-
-    var memoryUsageText: String {
-        guard let snapshot = memorySnapshot else { return "正在读取" }
-        let percent = snapshot.systemUsageFraction * 100
-        return String(format: "占系统物理内存 %.1f%%", percent)
-    }
-
-    var memoryUsageFraction: Double {
-        memorySnapshot?.systemUsageFraction ?? 0
-    }
+    var applicationMemoryText: String { memoryModel.applicationMemoryText }
+    var coreMemoryText: String { memoryModel.coreMemoryText }
+    var totalMemoryText: String { memoryModel.totalMemoryText }
+    var memoryUsageText: String { memoryModel.memoryUsageText }
+    var memoryUsageFraction: Double { memoryModel.memoryUsageFraction }
 
     var lastUpdatedText: String {
         guard let lastUpdatedAt else { return "等待实时数据" }
@@ -722,7 +524,7 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
-    /// 仪表盘快捷切换配置；内核运行中时由 ProfileService 自动校验并重启内核。
+    /// 仪表盘快捷切换配置；与配置页共用 ProfileSwitchResult 的结果语义。
     func selectProfile(_ profile: ConfigProfile) {
         guard !isSwitchingProfile else { return }
         guard activeProfile?.id != profile.id else { return }
@@ -732,9 +534,12 @@ final class DashboardViewModel: ObservableObject {
         Task {
             defer { isSwitchingProfile = false }
             do {
-                _ = try await profileService.switchProfile(profile)
+                let result = try await profileService.switchProfile(profile)
                 refreshSupplementalData()
-                scheduleRuntimeProxyGroupsReload()
+                runtimeCatalogModel.scheduleReload()
+                if let failure = result.failureMessage {
+                    actionErrorMessage = failure
+                }
             } catch {
                 actionErrorMessage = error.localizedDescription
             }
@@ -744,7 +549,7 @@ final class DashboardViewModel: ObservableObject {
     func refreshDashboard() {
         refreshSupplementalData()
         Task { [weak self] in
-            try? await self?.reloadRuntimeProxyGroups()
+            await self?.runtimeCatalogModel.refresh()
         }
         if serviceResults.allSatisfy({ $0.state == .idle }) {
             checkServices()
@@ -752,10 +557,8 @@ final class DashboardViewModel: ObservableObject {
     }
 
     func refreshSupplementalData() {
-        localNetworkInfo = localIPProvider.currentInfo()
-        configurationSummary = configurationInspector.inspect(configURL: activeConfigURL)
         refreshConfigurationFileInfo()
-        refreshMemoryUsage()
+        memoryModel.refresh()
 
         Task {
             await systemProxyService.refreshStatus()
@@ -770,114 +573,7 @@ final class DashboardViewModel: ObservableObject {
     }
 
     func updateMode(_ modeRawValue: String) {
-        guard displayedModeRawValue?.caseInsensitiveCompare(modeRawValue) != .orderedSame else {
-            return
-        }
-
-        modeUpdateGeneration += 1
-        let generation = modeUpdateGeneration
-        modeErrorMessage = nil
-
-        // 内核未运行：只保存偏好，等内核启动并连接 API 后自动应用。
-        guard canChangeMode else {
-            rememberModePreference(modeRawValue)
-            pendingModeRawValue = nil
-            isUpdatingMode = false
-            return
-        }
-
-        pendingModeRawValue = modeRawValue
-        isUpdatingMode = true
-        Task {
-            do {
-                let updatedConfig = try await clashAPIService.updateMode(modeRawValue)
-                guard generation == modeUpdateGeneration else { return }
-                let appliedMode = updatedConfig.mode ?? modeRawValue
-                rememberModePreference(appliedMode)
-                rememberOutboundMode(appliedMode)
-                didApplyPersistedModeForCurrentRun = true
-                pendingModeRawValue = nil
-                isUpdatingMode = false
-                if let actualMode = updatedConfig.mode,
-                   actualMode.caseInsensitiveCompare(modeRawValue) != .orderedSame {
-                    modeErrorMessage = "内核返回的模式为「\(actualMode)」。"
-                }
-            } catch {
-                guard generation == modeUpdateGeneration else { return }
-                pendingModeRawValue = nil
-                isUpdatingMode = false
-                modeErrorMessage = error.localizedDescription
-            }
-        }
-    }
-
-    private func rememberModePreference(_ rawValue: String) {
-        guard !rawValue.isEmpty else { return }
-        if outboundModePreference?.caseInsensitiveCompare(rawValue) != .orderedSame {
-            outboundModePreference = rawValue
-        }
-        userDefaults.set(rawValue, forKey: Self.outboundModePreferenceDefaultsKey)
-    }
-
-    /// 内核启动并连接 API 后，按用户偏好应用一次出站模式。
-    private func applyPreferredModeIfNeeded(currentMode: String?) {
-        guard canChangeMode,
-              !isUpdatingMode,
-              pendingModeRawValue == nil else {
-            return
-        }
-
-        guard let preferred = outboundModePreference,
-              !preferred.isEmpty else {
-            if let currentMode, !currentMode.isEmpty {
-                rememberOutboundMode(currentMode)
-            }
-            return
-        }
-
-        if let currentMode,
-           preferred.caseInsensitiveCompare(currentMode) == .orderedSame {
-            didApplyPersistedModeForCurrentRun = true
-            rememberOutboundMode(currentMode)
-            return
-        }
-
-        guard !didApplyPersistedModeForCurrentRun,
-              supportedModes.contains(where: {
-                  $0.rawValue.caseInsensitiveCompare(preferred) == .orderedSame
-              }) else {
-            if let currentMode, !currentMode.isEmpty {
-                rememberOutboundMode(currentMode)
-            }
-            return
-        }
-
-        didApplyPersistedModeForCurrentRun = true
-        updateMode(preferred)
-    }
-
-    private func rememberOutboundMode(_ rawValue: String?) {
-        guard let rawValue, !rawValue.isEmpty else { return }
-        if lastSelectedModeRawValue?.caseInsensitiveCompare(rawValue) != .orderedSame {
-            lastSelectedModeRawValue = rawValue
-        }
-        userDefaults.set(rawValue, forKey: Self.lastOutboundModeDefaultsKey)
-    }
-
-    private func rememberOutboundModeList(_ modeList: [String]?) {
-        guard let modeList else { return }
-        let modes = modeList.filter {
-            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-        guard !modes.isEmpty else { return }
-        if userDefaults.stringArray(
-            forKey: Self.lastOutboundModeListDefaultsKey
-        ) != modes {
-            userDefaults.set(
-                modes,
-                forKey: Self.lastOutboundModeListDefaultsKey
-            )
-        }
+        modeModel.updateMode(modeRawValue)
     }
 
     func setSystemProxyEnabled(_ enabled: Bool) {
@@ -928,217 +624,53 @@ final class DashboardViewModel: ObservableObject {
     // MARK: - Bindings
 
     private func bindServiceInvalidations() {
-        proxyService.objectWillChange
-            .sink { [weak self] in self?.objectWillChange.send() }
-            .store(in: &cancellables)
-
-        clashAPIService.objectWillChange
-            .sink { [weak self] in self?.objectWillChange.send() }
-            .store(in: &cancellables)
-
-        systemProxyService.objectWillChange
-            .sink { [weak self] in self?.objectWillChange.send() }
-            .store(in: &cancellables)
-
-        diagnosticsService.objectWillChange
-            .sink { [weak self] in self?.objectWillChange.send() }
-            .store(in: &cancellables)
-
-        profileService.objectWillChange
-            .sink { [weak self] in self?.objectWillChange.send() }
-            .store(in: &cancellables)
+        let publishers = [
+            proxyService.objectWillChange, clashAPIService.objectWillChange,
+            systemProxyService.objectWillChange, diagnosticsService.objectWillChange,
+            profileService.objectWillChange, overridesService.objectWillChange,
+            trafficSampler.objectWillChange, memoryModel.objectWillChange,
+            runtimeCatalogModel.objectWillChange, modeModel.objectWillChange
+        ]
+        for publisher in publishers {
+            publisher
+                .sink { [weak self] in self?.objectWillChange.send() }
+                .store(in: &cancellables)
+        }
     }
 
     private func bindProxyService() {
         proxyService.statePublisher
-            .sink { [weak self] newState in
-                guard let self else { return }
-                if newState.isRunning || newState == .stopped {
-                    self.actionErrorMessage = nil
+            .sink { [weak self] state in
+                if state.isRunning || state == .stopped {
+                    self?.actionErrorMessage = nil
                 }
-                if !newState.isRunning && !newState.isTransitioning {
-                    self.didApplyPersistedModeForCurrentRun = false
-                    self.trafficSamples = []
-                    self.peakUploadBytesPerSecond = 0
-                    self.peakDownloadBytesPerSecond = 0
-                }
-                self.refreshMemoryUsage(state: newState)
             }
             .store(in: &cancellables)
-
         proxyService.activeConfigURLPublisher
-            .sink { [weak self] newURL in
+            .sink { [weak self] url in
                 guard let self else { return }
                 self.actionErrorMessage = nil
-                self.configurationSummary = self.configurationInspector.inspect(
-                    configURL: newURL
-                )
-                self.refreshConfigurationFileInfo(url: newURL)
-                self.scheduleRuntimeProxyGroupsReload()
+                self.refreshConfigurationFileInfo(url: url)
             }
             .store(in: &cancellables)
-
-        proxyService.effectiveConfigURLPublisher
-            .removeDuplicates { lhs, rhs in
-                lhs.standardizedFileURL == rhs.standardizedFileURL
-            }
-            .sink { [weak self] _ in
-                guard let self else { return }
-                Task {
-                    try? await self.reloadRuntimeProxyGroups()
-                }
-            }
-            .store(in: &cancellables)
-
-        proxyService.statePublisher
-            .dropFirst()
-            .removeDuplicates()
-            .sink { [weak self] newState in
-                switch newState {
-                case .stopped, .failed, .unexpectedExit:
-                    self?.scheduleRuntimeProxyGroupsReload(state: newState)
-                case .starting, .running, .stopping:
-                    break
-                }
-            }
-            .store(in: &cancellables)
-    }
-
-    private func bindClashAPIService() {
-        clashAPIService.$runtimeConfig
-            .sink { [weak self] newConfig in
-                guard let self else { return }
-                self.rememberOutboundModeList(newConfig?.modeList)
-                self.applyPreferredModeIfNeeded(currentMode: newConfig?.mode)
-            }
-            .store(in: &cancellables)
-
-        // runtimeConfig 可能早于 status 变为 connected，连接完成后再兜底应用一次偏好。
-        clashAPIService.$status
-            .removeDuplicates()
-            .sink { [weak self] _ in
-                guard let self else { return }
-                self.applyPreferredModeIfNeeded(currentMode: self.runtimeConfig?.mode)
-            }
-            .store(in: &cancellables)
-
-        clashAPIService.$traffic
-            .sink { [weak self] newTraffic in
-                self?.recordTraffic(newTraffic)
-            }
-            .store(in: &cancellables)
-
-        clashAPIService.$proxies
-            .sink { [weak self] newProxies in
-                self?.applyRuntimeProxyLiveState(apiNodes: newProxies)
-            }
-            .store(in: &cancellables)
-    }
-
-    private func bindProfileService() {
-        Publishers.CombineLatest(
-            profileService.$profiles,
-            profileService.$activeProfileID
-        )
-        .sink { [weak self] _, _ in
-            self?.scheduleRuntimeProxyGroupsReload()
-        }
-        .store(in: &cancellables)
-    }
-
-    private func bindOverrideService() {
-        overridesService.$scripts
-            .dropFirst()
-            .map { scripts in
-                scripts.map {
-                    "\($0.id.uuidString)-\($0.updatedAt.timeIntervalSince1970)"
-                }
-            }
-            .removeDuplicates()
-            .sink { [weak self] _ in
-                self?.scheduleRuntimeProxyGroupsReload()
-            }
-            .store(in: &cancellables)
-    }
-
-    private func recordTraffic(_ snapshot: TrafficSnapshot) {
-        guard processState.isRunning else { return }
-
-        peakUploadBytesPerSecond = max(peakUploadBytesPerSecond, snapshot.uploadBytesPerSecond)
-        peakDownloadBytesPerSecond = max(peakDownloadBytesPerSecond, snapshot.downloadBytesPerSecond)
-
-        trafficSamples.append(
-            TrafficSample(
-                receivedAt: snapshot.receivedAt,
-                uploadBytesPerSecond: snapshot.uploadBytesPerSecond,
-                downloadBytesPerSecond: snapshot.downloadBytesPerSecond
-            )
-        )
-
-        if trafficSamples.count > maximumTrafficSampleCount {
-            trafficSamples.removeFirst(trafficSamples.count - maximumTrafficSampleCount)
-        }
     }
 
     private func refreshConfigurationFileInfo(url: URL? = nil) {
         let targetURL = url ?? activeConfigURL
-        guard fileStorage.fileExists(at: targetURL) else {
-            configFileSizeBytes = nil
-            configFileUpdatedAt = nil
-            return
-        }
-
-        configFileSizeBytes = fileStorage.fileSize(at: targetURL)
-        let attributes = try? FileManager.default.attributesOfItem(atPath: targetURL.path)
-        configFileUpdatedAt = attributes?[.modificationDate] as? Date
-    }
-
-    private func refreshMemoryUsage(state: SingBoxProcessState? = nil) {
-        let currentState = state ?? processState
-        memorySnapshot = memoryReader.read(corePID: currentState.processIdentifier)
-    }
-
-    private func startMemorySampling() {
-        memorySamplingTask = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                self.refreshMemoryUsage()
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-            }
-        }
-    }
-
-    private func scheduleRuntimeProxyGroupsReload(state: SingBoxProcessState? = nil) {
-        let currentState = state ?? proxyService.processState
-        guard !currentState.isRunning, currentState != .starting else {
-            return
-        }
-
+        configurationRefreshGeneration += 1
+        let generation = configurationRefreshGeneration
+        let storage = fileStorage
+        let provider = localIPProvider
+        let inspector = configurationInspector
         Task { [weak self] in
-            try? await self?.reloadRuntimeProxyGroups()
-        }
-    }
-
-    private func reloadRuntimeProxyGroups(force: Bool = false) async throws {
-        runtimeCatalog = try await runtimeCatalogLoader.catalog(force: force)
-        applyRuntimeProxyLiveState(apiNodes: clashAPIService.proxies)
-    }
-
-    private func applyRuntimeProxyLiveState(apiNodes: [ProxyNode]) {
-        let liveNodes = Dictionary(
-            apiNodes.map { ($0.name, $0) },
-            uniquingKeysWith: { _, latest in latest }
-        )
-        runtimeProxyGroups = runtimeCatalog.groups.map { group in
-            let live = liveNodes[group.name]
-            return ProxyNode(
-                name: group.name,
-                type: group.type,
-                udp: live?.udp ?? group.udp,
-                history: live?.history ?? group.history,
-                now: live?.now ?? group.now,
-                all: group.all
-            )
+            let (file, network) = await Task.detached(priority: .userInitiated) {
+                (ConfigurationFileSnapshot.read(at: targetURL, storage: storage, inspector: inspector), provider.currentInfo())
+            }.value
+            guard let self, generation == self.configurationRefreshGeneration else { return }
+            self.configurationSummary = file.summary
+            self.configFileSizeBytes = file.sizeBytes
+            self.configFileUpdatedAt = file.modifiedAt
+            self.localNetworkInfo = network
         }
     }
 

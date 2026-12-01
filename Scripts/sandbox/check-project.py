@@ -97,6 +97,11 @@ def check_swift_sources(project: str) -> None:
             for directory in ("Core", "Infrastructure", "Services")
             for path in (APP_DIR / directory).rglob("*.swift")
         }
+        dashboard_models = APP_DIR / "Features" / "Dashboard" / "ViewModels"
+        shared_disk |= {
+            path.name for path in dashboard_models.glob("*.swift")
+            if path.name != "DashboardViewModel.swift"
+        }
         if set(test_sources) != shared_disk | test_disk:
             fail("SingDeckTests Sources does not match shared production and test files")
 
@@ -163,6 +168,7 @@ def check_imports() -> None:
         "CoreGraphics",
         "CryptoKit",
         "Darwin",
+        "Glibc",  # Linux-only POSIX branch in the shared log reader
         "Foundation",
         "FoundationNetworking",  # Linux-only shim, not expected in the repo
         "JavaScriptCore",

@@ -43,6 +43,8 @@ private final class SingDeckAppDelegate: NSObject, NSApplicationDelegate {
 
         isTerminationInProgress = true
         Task { @MainActor [weak self] in
+            appState.systemProxyService.beginTermination()
+            await appState.systemProxyService.waitForPendingOperations()
             appState.prepareForTermination()
             sender.reply(toApplicationShouldTerminate: true)
             self?.isTerminationInProgress = false

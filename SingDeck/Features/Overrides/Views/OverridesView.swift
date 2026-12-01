@@ -11,7 +11,16 @@ struct OverridesView: View {
 
     var body: some View {
         WorkspacePage(title: "覆写", trailing: { headerActions }) {
-            content
+            VStack(spacing: 0) {
+                if let warning = viewModel.persistenceWarning {
+                    Label(warning, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, PageLayoutMetrics.horizontalPadding)
+                        .padding(.vertical, 6)
+                }
+                content
+            }
         }
         .overlay(alignment: .topTrailing) {
             if isShowingAddMenu {

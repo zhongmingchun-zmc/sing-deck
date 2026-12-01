@@ -10,7 +10,6 @@ enum ProfileError: LocalizedError, Equatable, Sendable {
     case profileNotFound(String)
     case cannotDeleteRunningActiveProfile
     case activeConfigMissing(String)
-    case coreRestartFailed(String)
     case invalidRemoteURL
     case downloadFailed(String)
     case profileSourceMissing
@@ -40,8 +39,6 @@ enum ProfileError: LocalizedError, Equatable, Sendable {
             return "当前配置正在被运行中的 sing-box 使用，请先停止内核或切换到其他配置后再删除。"
         case .activeConfigMissing(let path):
             return "当前生效配置文件不存在，无法备份：\(path)"
-        case .coreRestartFailed(let detail):
-            return "配置已切换并写入 active.json，但重启内核失败：\n\(detail)"
         case .invalidRemoteURL:
             return "订阅链接格式无效，仅支持 http 或 https。"
         case .downloadFailed(let detail):

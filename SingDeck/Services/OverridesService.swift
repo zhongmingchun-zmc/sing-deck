@@ -16,6 +16,8 @@ final class OverridesService: ObservableObject {
 
     @Published private(set) var scripts: [OverrideScript] = []
     @Published private(set) var backups: [OverrideBackupRecord] = []
+    @Published private(set) var lastErrorMessage: String?
+    private var indexWriteBlocked = false
 
     /// 脚本被删除后通知配置服务清理失效关联。
     var onScriptDeleted: ((UUID) -> Void)?
@@ -48,7 +50,12 @@ final class OverridesService: ObservableObject {
     }
 
     func reload() {
-        try? fileStorage.ensureDirectoriesExist()
+        do {
+            try fileStorage.ensureDirectoriesExist()
+        } catch {
+            lastErrorMessage = "创建覆写目录失败：\(error.localizedDescription)"
+            return
+        }
         loadScriptIndex()
         refreshBackups()
     }
@@ -302,13 +309,26 @@ final class OverridesService: ObservableObject {
         }
         scripts[index].lastTestedAt = Date()
         scripts[index].lastTestError = errorMessage
-        try? saveScriptIndex()
+        do {
+            try saveScriptIndex()
+        } catch {
+            lastErrorMessage = "保存覆写测试记录失败：\(error.localizedDescription)"
+        }
     }
 
     func refreshBackups() {
-        let scriptURLs = fileStorage.listJavaScriptFiles(
-            in: fileStorage.overridesBackupDirectoryURL
-        )
+        let scriptURLs: [URL]
+        do {
+            scriptURLs = try FileManager.default.contentsOfDirectory(
+                at: fileStorage.overridesBackupDirectoryURL,
+                includingPropertiesForKeys: nil
+            ).filter {
+                ["js", "javascript"].contains($0.pathExtension.lowercased()) && fileStorage.fileExists(at: $0)
+            }
+        } catch {
+            lastErrorMessage = "读取覆写备份目录失败：\(error.localizedDescription)"
+            return
+        }
         backups = scriptURLs
             .map { url in
                 OverrideBackupRecord(
@@ -337,7 +357,8 @@ final class OverridesService: ObservableObject {
 
     private func loadScriptIndex() {
         let indexURL = fileStorage.overridesIndexURL
-        guard fileStorage.fileExists(at: indexURL) else {
+        indexWriteBlocked = false
+        guard FileManager.default.fileExists(atPath: indexURL.path) else {
             scripts = []
             return
         }
@@ -355,12 +376,31 @@ final class OverridesService: ObservableObject {
                 copy.fileSize = fileStorage.fileSize(at: url)
                 return copy
             }
+            lastErrorMessage = nil
         } catch {
+            let cause = error.localizedDescription
+            let backupURL = indexURL.deletingLastPathComponent().appendingPathComponent(
+                "index.corrupt-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString).json"
+            )
+            do {
+                let attributes = try FileManager.default.attributesOfItem(atPath: indexURL.path)
+                guard attributes[.type] as? FileAttributeType == .typeRegular else {
+                    throw OverrideError.storageError("索引路径不是普通文件，未覆盖该路径。")
+                }
+                try FileManager.default.copyItem(at: indexURL, to: backupURL)
+                lastErrorMessage = "覆写索引读取失败，已备份：\(backupURL.path)。\n原因：\(cause)"
+            } catch {
+                indexWriteBlocked = true
+                lastErrorMessage = "覆写索引读取失败且备份失败，已禁止覆盖原索引。\n读取失败：\(cause)\n备份失败：\(error.localizedDescription)"
+            }
             scripts = []
         }
     }
 
     private func saveScriptIndex() throws {
+        guard !indexWriteBlocked else {
+            throw OverrideError.storageError(lastErrorMessage ?? "索引备份未成功，禁止覆盖。")
+        }
         let document = OverrideIndexDocument(scripts: scripts)
         do {
             let encoder = JSONEncoder()
@@ -369,6 +409,7 @@ final class OverridesService: ObservableObject {
             let data = try encoder.encode(document)
             try fileStorage.writeDataAtomically(data, to: fileStorage.overridesIndexURL)
         } catch {
+            lastErrorMessage = "保存覆写索引失败：\(error.localizedDescription)"
             throw OverrideError.storageError(error.localizedDescription)
         }
     }

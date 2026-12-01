@@ -28,6 +28,8 @@ final class ProfilesViewModel: ObservableObject {
     @Published private(set) var refreshingProfileIDs: Set<UUID> = []
     @Published private(set) var statusMessage: String?
     @Published private(set) var errorMessage: String?
+    /// 「活动路径 / 索引 / 内核路径」不一致时的持久提醒，不随操作横幅被清除。
+    @Published private(set) var consistencyWarning: String?
 
     @Published var duplicateImportPrompt: DuplicateImportPrompt?
     @Published var pendingSwitchProfile: ConfigProfile?
@@ -35,6 +37,12 @@ final class ProfilesViewModel: ObservableObject {
     @Published var pendingRenameProfile: ConfigProfile?
     @Published var renameDraft = ""
     @Published var jsonPreview: JSONPreviewContent?
+
+    var persistenceWarning: String? {
+        let messages = [consistencyWarning, profileService.lastIndexLoadError, profileService.lastErrorMessage]
+            .compactMap { $0 }
+        return messages.isEmpty ? nil : messages.joined(separator: "\n")
+    }
 
     private let profileService: ProfileService
     private let proxyService: ProxyService
@@ -511,10 +519,10 @@ final class ProfilesViewModel: ObservableObject {
             defer { isBusy = false }
             do {
                 let result = try await profileService.switchProfile(profile)
-                if result.didRestartCore {
-                    statusMessage = "已切换至「\(result.profile.name)」并重启 sing-box 内核。"
-                } else {
-                    statusMessage = "已切换当前配置为「\(result.profile.name)」。"
+                if let failure = result.failureMessage {
+                    errorMessage = failure
+                } else if let status = result.statusMessage {
+                    statusMessage = status
                 }
             } catch {
                 errorMessage = error.localizedDescription
@@ -540,6 +548,11 @@ final class ProfilesViewModel: ObservableObject {
     }
 
     private func bindServices() {
+        profileService.$lastIndexLoadError
+            .combineLatest(profileService.$lastErrorMessage)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
         profileService.$profiles
             .sink { [weak self] items in
                 self?.profiles = items
@@ -555,6 +568,12 @@ final class ProfilesViewModel: ObservableObject {
         profileService.$backups
             .sink { [weak self] items in
                 self?.backups = items
+            }
+            .store(in: &cancellables)
+
+        profileService.$activeConfigConsistencyWarning
+            .sink { [weak self] warning in
+                self?.consistencyWarning = warning
             }
             .store(in: &cancellables)
 

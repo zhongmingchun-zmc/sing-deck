@@ -26,9 +26,15 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
     private var activeGenerationID: UUID?
     private var startupMonitorTask: Task<Void, Never>?
     private var runtimeConfigurationProvider: RuntimeConfigurationProvider?
+    private var isTerminating = false
 
     var defaultConfigURL: URL {
         configManager.defaultConfigURL
+    }
+
+    /// 错误事实源在日志读取器；日志变更事件同步驱动页面读取。
+    var logStorageErrorMessage: String? {
+        logReader.storageErrorMessage
     }
 
     var logFileURL: URL {
@@ -88,7 +94,19 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     /// 检查 `core/sing-box` 是否存在、可执行，并读取真实版本信息。
     func refreshBinaryInfo() async {
-        try? fileStorage.ensureDirectoriesExist()
+        do {
+            try fileStorage.ensureDirectoriesExist()
+        } catch {
+            binaryInfo = SingBoxBinaryInfo(
+                executableURL: fileStorage.singBoxExecutableURL,
+                exists: fileStorage.fileExists(at: fileStorage.singBoxExecutableURL),
+                isExecutable: fileStorage.isExecutable(at: fileStorage.singBoxExecutableURL),
+                version: nil, rawVersionOutput: nil,
+                errorMessage: "创建内核运行目录失败：\(error.localizedDescription)"
+            )
+            recordSystemLog("创建内核运行目录失败：\(error.localizedDescription)")
+            return
+        }
 
         // 运行时目录缺少可用内核时，从 App Bundle 内置副本自动安装。
         switch await installBundledCoreIfNeeded() {
@@ -211,7 +229,7 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
                     ofItemAtPath: temporaryURL.path
                 )
             }.value
-            try? fileStorage.removeItemIfExists(at: targetURL)
+            try fileStorage.removeItemIfExists(at: targetURL)
             try FileManager.default.moveItem(at: temporaryURL, to: targetURL)
             guard fileStorage.isExecutable(at: targetURL) else {
                 return .failed("安装后校验失败：目标文件不可执行")
@@ -284,6 +302,9 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     /// 校验配置并启动受管的 sing-box 实例，保证同一时间只运行一个受管进程。
     func start() async throws {
+        guard !isTerminating else {
+            throw SingBoxError.invalidStateTransition(current: "应用正在退出", action: "启动内核")
+        }
         guard activeProcess == nil else {
             throw SingBoxError.alreadyRunning
         }
@@ -423,6 +444,7 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     /// 优雅停止并回收当前受管的 sing-box 进程。
     func stop() async throws {
+        defer { flushLogs() }
         startupMonitorTask?.cancel()
         startupMonitorTask = nil
 
@@ -494,6 +516,8 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     /// 应用退出时同步清理子进程，确保不残留后台 sing-box。
     func terminateSynchronouslyIfNeeded() {
+        isTerminating = true
+        defer { flushLogs() }
         startupMonitorTask?.cancel()
         startupMonitorTask = nil
 
@@ -515,6 +539,7 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
         guard activeGenerationID == generationID else {
             return
         }
+        defer { flushLogs() }
 
         startupMonitorTask?.cancel()
         startupMonitorTask = nil
@@ -543,6 +568,16 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
             state = .unexpectedExit(exitCode: exit.exitCode, reason: reasonText)
             recordSystemLog("检测到 sing-box 异常退出（退出码: \(exit.exitCode)）")
         }
+    }
+
+    private func flushLogs() {
+        logReader.flushAndClose()
+        logs = logReader.snapshot()
+    }
+
+    func recordTerminationRecovery(_ message: String) {
+        recordSystemLog("退出恢复：\(message)")
+        flushLogs()
     }
 
     private func recordSystemLog(_ message: String) {

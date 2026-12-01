@@ -3,7 +3,7 @@ import Foundation
 
 /// 控制系统代理的应用服务：保存原始网络服务设置、应用入站端点并可靠恢复。
 @MainActor
-final class SystemProxyService: ObservableObject {
+final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
     @Published private(set) var status: SystemProxyStatus = .unknown
     @Published private(set) var configuredEndpoint: SystemProxyEndpoint?
     @Published private(set) var configurationError: String?
@@ -27,13 +27,40 @@ final class SystemProxyService: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     private var didBootstrap = false
     private var didAutoApplyForCurrentRun = false
+    private var isCoreRestartPaused = false
+    private var managedActiveBeforeRestart = false
+    private var isTerminating = false
+    private var didAttemptSynchronousRestore = false
+    private var pendingMutationCount = 0
+    private var terminationWaiters: [CheckedContinuation<Void, Never>] = []
+
+    /// 先关闭异步入口，再停止内核；已排队的状态回调也会检查此标志。
+    func beginTermination() {
+        isTerminating = true
+        cancellables.removeAll()
+    }
+
+    /// 已开始的操作先收尾，避免同步恢复与异步 apply/restore 交叉执行。
+    func waitForPendingOperations() async {
+        guard pendingMutationCount > 0 else { return }
+        await withCheckedContinuation { terminationWaiters.append($0) }
+    }
+
+    private func endMutation() {
+        pendingMutationCount -= 1
+        if pendingMutationCount == 0 {
+            let waiters = terminationWaiters
+            terminationWaiters.removeAll()
+            waiters.forEach { $0.resume() }
+        }
+    }
 
     var snapshotFileURL: URL {
         fileStorage.systemProxySnapshotURL
     }
 
     var canEnable: Bool {
-        manager.state.isRunning && !isBusy
+        !isTerminating && manager.state.isRunning && !isBusy
     }
 
     init(
@@ -41,7 +68,8 @@ final class SystemProxyService: ObservableObject {
         fileStorage: FileStorage,
         client: SystemProxyClientProtocol = NetworksetupSystemProxyClient(),
         configurationLoader: SystemProxyConfigurationLoader = SystemProxyConfigurationLoader(),
-        userDefaults: UserDefaults = .standard
+        userDefaults: UserDefaults = .standard,
+        automaticallyBootstrap: Bool = true
     ) {
         self.manager = manager
         self.fileStorage = fileStorage
@@ -55,13 +83,18 @@ final class SystemProxyService: ObservableObject {
         refreshConfiguredEndpoint(manager.effectiveConfigURL)
         bindManager()
 
-        Task { [weak self] in
-            await self?.bootstrap()
-            await self?.applyDesiredAfterCoreStarted()
+        if automaticallyBootstrap {
+            Task { [weak self] in
+                await self?.bootstrap()
+                await self?.applyDesiredAfterCoreStarted()
+            }
         }
     }
 
     func setEnabled(_ enabled: Bool) async {
+        guard !isTerminating else { return }
+        pendingMutationCount += 1
+        defer { endMutation() }
         desiredEnabled = enabled
         persistDesiredEnabled()
 
@@ -93,6 +126,7 @@ final class SystemProxyService: ObservableObject {
     }
 
     func refreshStatus() async {
+        guard !isTerminating else { return }
         do {
             let allServices = try await client.networkServices()
             let enabledServices = allServices.filter(\.isEnabled)
@@ -117,6 +151,9 @@ final class SystemProxyService: ObservableObject {
     }
 
     func restoreOriginalSettings() async throws {
+        guard !isTerminating else { return }
+        pendingMutationCount += 1
+        defer { endMutation() }
         guard !isBusy else {
             throw SystemProxyError.operationInProgress
         }
@@ -143,6 +180,7 @@ final class SystemProxyService: ObservableObject {
                     try await client.readServiceState(named: serviceName)
                 )
             }
+            guard !isTerminating else { return }
 
             switch Self.evaluateRestore(
                 snapshot: snapshot,
@@ -177,7 +215,16 @@ final class SystemProxyService: ObservableObject {
 
     /// 应用退出时在主线程同步执行，确保 `networksetup` 完成恢复后再结束进程。
     func restoreSynchronouslyIfNeeded() {
-        guard let snapshot = try? loadSnapshot() else {
+        beginTermination()
+        guard !didAttemptSynchronousRestore else { return }
+        didAttemptSynchronousRestore = true
+        let snapshot: SystemProxySnapshot
+        do {
+            guard let loaded = try loadSnapshot() else { return }
+            snapshot = loaded
+        } catch {
+            hasPendingBackup = hasSnapshot
+            errorMessage = "读取原始系统代理快照失败：\(error.localizedDescription)"
             return
         }
 
@@ -223,7 +270,7 @@ final class SystemProxyService: ObservableObject {
     }
 
     private func bootstrap() async {
-        guard !didBootstrap else {
+        guard !isTerminating, !didBootstrap else {
             return
         }
         didBootstrap = true
@@ -235,9 +282,11 @@ final class SystemProxyService: ObservableObject {
     }
 
     private func recoverStaleSnapshotIfNeeded() async {
-        guard !isBusy else {
+        guard !isTerminating, !isBusy else {
             return
         }
+        pendingMutationCount += 1
+        defer { endMutation() }
 
         isBusy = true
         defer {
@@ -258,6 +307,7 @@ final class SystemProxyService: ObservableObject {
             for serviceName in serviceNames {
                 currentStates.append(try await client.readServiceState(named: serviceName))
             }
+            guard !isTerminating else { return }
 
             switch Self.evaluateRestore(
                 snapshot: snapshot,
@@ -285,6 +335,7 @@ final class SystemProxyService: ObservableObject {
     }
 
     private func enable() async throws {
+        guard !isTerminating else { return }
         guard !isBusy else {
             throw SystemProxyError.operationInProgress
         }
@@ -321,6 +372,7 @@ final class SystemProxyService: ObservableObject {
             originalStates.append(state)
         }
 
+        guard !isTerminating else { return }
         let snapshot = SystemProxySnapshot(endpoint: endpoint, services: originalStates)
         try saveSnapshot(snapshot)
 
@@ -365,13 +417,18 @@ final class SystemProxyService: ObservableObject {
             .removeDuplicates()
             .dropFirst()
             .sink { [weak self] state in
+                guard let self, !self.isTerminating else { return }
                 switch state {
                 case .stopped, .failed, .unexpectedExit:
-                    self?.didAutoApplyForCurrentRun = false
+                    self.didAutoApplyForCurrentRun = false
+                    // 配置切换事务期间的短暂停止不等于用户显式停止。
+                    guard !self.isCoreRestartPaused else { break }
                     Task { @MainActor [weak self] in
                         await self?.restoreAfterCoreStopped()
                     }
                 case .running:
+                    // 事务期间的运行事件由 endCoreRestartAndReapply 统一处理。
+                    guard !self.isCoreRestartPaused else { break }
                     Task { @MainActor [weak self] in
                         await self?.applyDesiredAfterCoreStarted()
                     }
@@ -389,7 +446,100 @@ final class SystemProxyService: ObservableObject {
             .store(in: &cancellables)
     }
 
-    private func restoreAfterCoreStopped() async {
+    // MARK: - 内核重启事务（配置切换）
+
+    /// 配置切换会让内核短暂「停止 → 启动」：暂停自动恢复，避免切换期间系统代理被关掉。
+    func beginCoreRestart() {
+        isCoreRestartPaused = true
+        managedActiveBeforeRestart = isManagedActive
+    }
+
+    /// 内核重启事务结束：内核恢复运行则按新入站重新应用；未恢复则按停止语义还原。
+    func endCoreRestartAndReapply() async {
+        defer {
+            isCoreRestartPaused = false
+            managedActiveBeforeRestart = false
+        }
+
+        guard manager.state.isRunning else {
+            // 内核未能恢复（如回滚后仍失败）：与用户显式停止保持同一恢复语义。
+            didAutoApplyForCurrentRun = false
+            await restoreAfterCoreStopped(allowDuringRestart: true)
+            return
+        }
+
+        guard managedActiveBeforeRestart else {
+            // 切换前未开启系统代理：保持现状即可。
+            return
+        }
+        await reapplyManagedEndpoint()
+    }
+
+    /// 把既有原始快照重新指向当前生效配置的入站端口；快照中的原始设置保持不变。
+    private func reapplyManagedEndpoint() async {
+        guard !isTerminating else { return }
+        pendingMutationCount += 1
+        defer { endMutation() }
+        let snapshot: SystemProxySnapshot
+        do {
+            guard let loaded = try loadSnapshot() else {
+                isManagedActive = false
+                hasPendingBackup = false
+                await applyDesiredAfterCoreStarted()
+                return
+            }
+            snapshot = loaded
+        } catch {
+            hasPendingBackup = hasSnapshot
+            errorMessage = "读取原始系统代理快照失败，未覆盖备份：\(error.localizedDescription)"
+            return
+        }
+
+        do {
+            let endpoint = try configurationLoader.load(from: manager.effectiveConfigURL)
+            let serviceNames = snapshot.services.map(\.serviceName)
+            guard !serviceNames.isEmpty else {
+                try await restoreOriginalSettings()
+                errorMessage = SystemProxyError.restoreFailed("快照中没有可恢复的网络服务。").localizedDescription
+                return
+            }
+
+            try await client.apply(endpoint, to: serviceNames)
+            var currentStates: [SystemProxyServiceState] = []
+            for serviceName in serviceNames {
+                currentStates.append(try await client.readServiceState(named: serviceName))
+            }
+            try Self.verify(currentStates, endpoint: endpoint)
+
+            try saveSnapshot(SystemProxySnapshot(endpoint: endpoint, services: snapshot.services))
+
+            configuredEndpoint = endpoint
+            status = Self.makeStatus(from: currentStates)
+            isManagedActive = true
+            hasPendingBackup = false
+            errorMessage = nil
+            lastRecoveryMessage = "系统代理已随配置切换更新到 \(endpoint.displayAddress)，原始设置仍在备份中。"
+            // 受管代理已重新应用，防止后续常规自动应用流程重复执行。
+            didAutoApplyForCurrentRun = true
+        } catch {
+            // 新端点应用失败：按失败语义恢复原始设置，并保留重新应用失败的原因。
+            // restoreOriginalSettings 成功时可能会清空 errorMessage，因此恢复后再补写。
+            let reapplyMessage =
+                "配置切换完成，但重新应用系统代理失败：\(error.localizedDescription)"
+            do {
+                try await restoreOriginalSettings()
+                errorMessage = reapplyMessage
+            } catch {
+                hasPendingBackup = hasSnapshot
+                errorMessage = "\(reapplyMessage)\n恢复原始设置失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func restoreAfterCoreStopped(allowDuringRestart: Bool = false) async {
+        guard !isTerminating, !isCoreRestartPaused || allowDuringRestart else { return }
+        pendingMutationCount += 1
+        defer { endMutation() }
         guard hasSnapshot else {
             await refreshStatus()
             return
@@ -405,7 +555,7 @@ final class SystemProxyService: ObservableObject {
 
     /// 内核启动后按用户期望自动应用系统代理；失败时回退为关并报错，避免假装已开启。
     private func applyDesiredAfterCoreStarted() async {
-        guard desiredEnabled,
+        guard !isTerminating, desiredEnabled,
               !didAutoApplyForCurrentRun,
               !isBusy,
               manager.state.isRunning,
@@ -413,6 +563,8 @@ final class SystemProxyService: ObservableObject {
             return
         }
 
+        pendingMutationCount += 1
+        defer { endMutation() }
         didAutoApplyForCurrentRun = true
         do {
             try await enable()
@@ -439,9 +591,18 @@ final class SystemProxyService: ObservableObject {
     }
 
     private func reconcileBackupState(with enabledServiceStates: [SystemProxyServiceState]) {
-        guard let snapshot = try? loadSnapshot() else {
+        let snapshot: SystemProxySnapshot
+        do {
+            guard let loaded = try loadSnapshot() else {
+                isManagedActive = false
+                hasPendingBackup = false
+                return
+            }
+            snapshot = loaded
+        } catch {
             isManagedActive = false
-            hasPendingBackup = false
+            hasPendingBackup = hasSnapshot
+            errorMessage = "读取系统代理备份状态失败：\(error.localizedDescription)"
             return
         }
 

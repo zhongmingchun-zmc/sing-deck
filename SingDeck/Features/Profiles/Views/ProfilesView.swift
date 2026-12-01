@@ -212,65 +212,78 @@ struct ProfilesView: View {
 
     @ViewBuilder
     private var content: some View {
-        if viewModel.profiles.isEmpty {
-            emptyState
-        } else {
-            GeometryReader { proxy in
-                let contentWidth = max(
-                    proxy.size.width
-                        - PageLayoutMetrics.horizontalPadding * 2,
-                    0
-                )
-                let columnCount = PageCardGridLayout.columns(
-                    forWidth: contentWidth
-                )
+        VStack(spacing: 0) {
+            if let warning = viewModel.persistenceWarning {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(.yellow)
+                    Text(warning)
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, PageLayoutMetrics.horizontalPadding)
+                .padding(.vertical, 6)
+            }
+            if viewModel.profiles.isEmpty {
+                emptyState
+            } else {
+                GeometryReader { proxy in
+                    let contentWidth = max(
+                        proxy.size.width
+                            - PageLayoutMetrics.horizontalPadding * 2,
+                        0
+                    )
+                    let columnCount = PageCardGridLayout.columns(
+                        forWidth: contentWidth
+                    )
 
-                ScrollView(.vertical) {
-                    LazyVGrid(
-                        columns: Array(
-                            repeating: GridItem(
-                                .fixed(PageLayoutMetrics.cardWidth),
-                                spacing: PageLayoutMetrics.spacing,
-                                alignment: .top
+                    ScrollView(.vertical) {
+                        LazyVGrid(
+                            columns: Array(
+                                repeating: GridItem(
+                                    .fixed(PageLayoutMetrics.cardWidth),
+                                    spacing: PageLayoutMetrics.spacing,
+                                    alignment: .top
+                                ),
+                                count: columnCount
                             ),
-                            count: columnCount
-                        ),
-                        alignment: .leading,
-                        spacing: PageLayoutMetrics.spacing
-                    ) {
-                        ForEach(viewModel.profiles) { profile in
-                            ConfigProfileCard(
-                                profile: profile,
-                                isSelected: profile.id == viewModel.activeProfileID,
-                                isWorking: viewModel.refreshingProfileIDs.contains(profile.id)
-                                    || viewModel.validatingProfileID == profile.id,
-                                isBusy: viewModel.isBusy
-                            ) {
-                                viewModel.selectProfile(profile)
-                            }
-                            .contextMenu {
-                                profileContextMenu(profile)
-                            }
-                            .onDrag {
-                                draggedID = profile.id
-                                return NSItemProvider(
-                                    object: profile.id.uuidString as NSString
+                            alignment: .leading,
+                            spacing: PageLayoutMetrics.spacing
+                        ) {
+                            ForEach(viewModel.profiles) { profile in
+                                ConfigProfileCard(
+                                    profile: profile,
+                                    isSelected: profile.id == viewModel.activeProfileID,
+                                    isWorking: viewModel.refreshingProfileIDs.contains(profile.id)
+                                        || viewModel.validatingProfileID == profile.id,
+                                    isBusy: viewModel.isBusy
+                                ) {
+                                    viewModel.selectProfile(profile)
+                                }
+                                .contextMenu {
+                                    profileContextMenu(profile)
+                                }
+                                .onDrag {
+                                    draggedID = profile.id
+                                    return NSItemProvider(
+                                        object: profile.id.uuidString as NSString
+                                    )
+                                }
+                                .onDrop(
+                                    of: [.text],
+                                    delegate: PageReorderDropDelegate(
+                                        targetID: profile.id,
+                                        draggedID: $draggedID,
+                                        onMove: viewModel.moveProfile,
+                                        onCommit: viewModel.commitProfileOrder
+                                    )
                                 )
                             }
-                            .onDrop(
-                                of: [.text],
-                                delegate: PageReorderDropDelegate(
-                                    targetID: profile.id,
-                                    draggedID: $draggedID,
-                                    onMove: viewModel.moveProfile,
-                                    onCommit: viewModel.commitProfileOrder
-                                )
-                            )
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, PageLayoutMetrics.horizontalPadding)
+                        .padding(.bottom, 22)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, PageLayoutMetrics.horizontalPadding)
-                    .padding(.bottom, 22)
                 }
             }
         }

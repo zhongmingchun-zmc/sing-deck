@@ -239,9 +239,13 @@ final class SettingsViewModel: ObservableObject {
                     geoStatusMessage = outcome.message
                 }
             } catch {
-                errorMessage = error.localizedDescription
-                geoResources = (try? await geoResourceService.prepare())
-                    ?? geoResources
+                let updateError = error.localizedDescription
+                do {
+                    geoResources = try await geoResourceService.prepare()
+                    errorMessage = updateError
+                } catch {
+                    errorMessage = "\(updateError)\n刷新 Geo 资源状态失败：\(error.localizedDescription)"
+                }
             }
         }
     }
@@ -254,8 +258,11 @@ final class SettingsViewModel: ObservableObject {
         Task {
             defer { isUpdatingAllGeo = false }
             let outcomes = await geoResourceService.updateAll()
-            geoResources = (try? await geoResourceService.prepare())
-                ?? geoResources
+            do {
+                geoResources = try await geoResourceService.prepare()
+            } catch {
+                errorMessage = "刷新 Geo 资源状态失败：\(error.localizedDescription)"
+            }
 
             let updated = outcomes.filter { $0.state == .updated }.count
             let unchanged = outcomes.filter { $0.state == .notModified }.count

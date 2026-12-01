@@ -301,7 +301,7 @@ actor GeoResourceService: GeoResourceProviding {
         var resource = manifest.resources[index]
         let targetURL = fileStorage.geoResourceURL(fileName: resource.fileName)
         let previousData = fileManager.fileExists(atPath: targetURL.path)
-            ? try? Data(contentsOf: targetURL)
+            ? try Data(contentsOf: targetURL)
             : nil
         let hash = Self.sha256Hex(data)
         let tempURL = fileStorage.geoDownloadsDirectoryURL
@@ -330,11 +330,17 @@ actor GeoResourceService: GeoResourceProviding {
             manifest.resources[index] = resource
             try manifestStore.save(manifest)
         } catch {
+            var message = error.localizedDescription
             if let previousData {
-                try? fileStorage.writeDataAtomically(previousData, to: targetURL)
+                do {
+                    try fileStorage.writeDataAtomically(previousData, to: targetURL)
+                } catch {
+                    message += "；恢复旧 Geo 资源失败：\(error.localizedDescription)"
+                }
             }
+            // 仅清理本次临时下载文件，失败不会改变配置或已有资源。
             try? fileStorage.removeItemIfExists(at: tempURL)
-            throw GeoResourceError.downloadFailed(error.localizedDescription)
+            throw GeoResourceError.downloadFailed(message)
         }
 
         try? fileStorage.removeItemIfExists(at: tempURL)

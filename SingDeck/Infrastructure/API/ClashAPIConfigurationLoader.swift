@@ -1,7 +1,7 @@
 import Foundation
 
 /// 从当前生效的 sing-box JSON 配置中解析 `experimental.clash_api`。
-struct ClashAPIConfigurationLoader {
+struct ClashAPIConfigurationLoader: Sendable {
     let fileStorage: FileStorage
 
     func load(from configURL: URL) throws -> ClashAPIConfiguration {

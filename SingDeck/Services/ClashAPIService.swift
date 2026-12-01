@@ -49,6 +49,7 @@ final class ClashAPIService: ObservableObject {
     private var connectionsTask: Task<Void, Never>?
     private var lifecycleTask: Task<Void, Never>?
     private var isConnecting = false
+    private var routingMetadataGeneration = 0
 
     init(
         manager: any SingBoxManaging,
@@ -61,7 +62,7 @@ final class ClashAPIService: ObservableObject {
         self.fileStorage = fileStorage
         self.clientFactory = clientFactory
         self.configurationLoader = ClashAPIConfigurationLoader(fileStorage: fileStorage)
-        refreshConfigRoutingMetadata()
+        Task { [weak self] in await self?.refreshConfigRoutingMetadata() }
         bindManager()
     }
 
@@ -126,7 +127,7 @@ final class ClashAPIService: ObservableObject {
     func refreshProxies() async throws {
         let client = try requireClient()
         do {
-            refreshConfigRoutingMetadata()
+            await refreshConfigRoutingMetadata()
             let nodes = try await client.fetchProxies()
             self.proxies = applyConfiguredProxyOrder(to: nodes)
             self.lastErrorMessage = nil
@@ -264,23 +265,28 @@ final class ClashAPIService: ObservableObject {
             .removeDuplicates { lhs, rhs in
                 lhs.standardizedFileURL == rhs.standardizedFileURL
             }
-            .sink { [weak self] _ in
+            .sink { [weak self] url in
                 guard let self else { return }
-                self.refreshConfigRoutingMetadata()
+                Task { [weak self] in await self?.refreshConfigRoutingMetadata(configURL: url) }
                 guard self.manager.state.isRunning else { return }
                 self.scheduleConnect()
             }
             .store(in: &cancellables)
     }
 
-    private func refreshConfigRoutingMetadata() {
-        routeFinalOutboundName = Self.loadRouteFinalOutboundName(
-            from: manager.effectiveConfigURL,
-            fileStorage: fileStorage
-        )
-        configuredProxyGroupOrder = proxyGroupOrderInspector.groupTags(
-            configURL: manager.effectiveConfigURL
-        )
+    private func refreshConfigRoutingMetadata(configURL: URL? = nil) async {
+        let url = configURL ?? manager.effectiveConfigURL
+        routingMetadataGeneration += 1
+        let generation = routingMetadataGeneration
+        let storage = fileStorage
+        let inspector = proxyGroupOrderInspector
+        let (final, order) = await Task.detached(priority: .userInitiated) {
+            (Self.loadRouteFinalOutboundName(from: url, fileStorage: storage), inspector.groupTags(configURL: url))
+        }.value
+        guard !Task.isCancelled, generation == routingMetadataGeneration,
+              url.standardizedFileURL == manager.effectiveConfigURL.standardizedFileURL else { return }
+        routeFinalOutboundName = final
+        configuredProxyGroupOrder = order
     }
 
     private func applyConfiguredProxyOrder(
@@ -307,7 +313,7 @@ final class ClashAPIService: ObservableObject {
         return groups + nodes.filter { !$0.isGroup }
     }
 
-    private static func loadRouteFinalOutboundName(
+    nonisolated private static func loadRouteFinalOutboundName(
         from configURL: URL,
         fileStorage: FileStorage
     ) -> String? {
@@ -343,9 +349,16 @@ final class ClashAPIService: ObservableObject {
 
         let resolved: ClashAPIConfiguration
         do {
-            refreshConfigRoutingMetadata()
-            resolved = try configurationLoader.load(from: manager.effectiveConfigURL)
+            await refreshConfigRoutingMetadata()
+            guard !Task.isCancelled, manager.state.isRunning else { return }
+            let loader = configurationLoader
+            let url = manager.effectiveConfigURL
+            resolved = try await Task.detached(priority: .userInitiated) {
+                try loader.load(from: url)
+            }.value
+            guard !Task.isCancelled, manager.state.isRunning else { return }
         } catch {
+            guard !Task.isCancelled, manager.state.isRunning else { return }
             let message = error.localizedDescription
             configuration = nil
             client = nil

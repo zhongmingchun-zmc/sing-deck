@@ -65,12 +65,8 @@ enum ClashSubscriptionConverter {
             throw ClashSubscriptionError.unrecognizedFormat
         }
 
-        let root: ClashYAMLValue
-        do {
-            root = try ClashYAMLParser.parse(text)
-        } catch {
-            throw ClashSubscriptionError.unrecognizedFormat
-        }
+        // YAML 子集边界错误原样透传，页面可明确说明不支持的结构，而非笼统“格式未知”。
+        let root = try ClashYAMLParser.parse(text)
 
         let rootDictionary = root.mappingValue
         guard let proxies = rootDictionary["proxies"]?.sequenceValue else {

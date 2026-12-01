@@ -23,6 +23,7 @@ final class AppState: ObservableObject {
     let clashAPIService: ClashAPIService
     let systemProxyService: SystemProxyService
     let diagnosticsService: DiagnosticsService
+    let coreStatusModel: CoreStatusModel
     let dashboardViewModel: DashboardViewModel
     let profilesViewModel: ProfilesViewModel
     let overridesViewModel: OverridesViewModel
@@ -55,10 +56,19 @@ final class AppState: ObservableObject {
             geoResourceProvider: geoResourceService,
             dnsSettingsProvider: dnsSettingsProvider
         )
-        let profileService = ProfileService(fileStorage: fileStorage, singBoxManager: manager)
-        try? profileService.sanitizeOverrideAssociations(
-            validScriptIDs: Set(overridesService.scripts.map(\.id))
+        let systemProxyService = SystemProxyService(manager: manager, fileStorage: fileStorage)
+        let profileService = ProfileService(
+            fileStorage: fileStorage,
+            singBoxManager: manager,
+            systemProxyCoordinator: systemProxyService
         )
+        do {
+            try profileService.sanitizeOverrideAssociations(
+                validScriptIDs: Set(overridesService.scripts.map(\.id))
+            )
+        } catch {
+            profileService.reportError("清理失效覆写关联失败：\(error.localizedDescription)")
+        }
         let runtimeConfigurationResolver = RuntimeConfigurationResolver(
             fileStorage: fileStorage,
             profileService: profileService,
@@ -74,8 +84,8 @@ final class AppState: ObservableObject {
             geoManifestURL: fileStorage.geoManifestURL
         )
         let clashAPIService = ClashAPIService(manager: manager, fileStorage: fileStorage)
-        let systemProxyService = SystemProxyService(manager: manager, fileStorage: fileStorage)
         let diagnosticsService = DiagnosticsService()
+        let coreStatusModel = CoreStatusModel(proxyService: proxyService, clashAPIService: clashAPIService)
 
         self.singBoxManager = manager
         self.proxyService = proxyService
@@ -88,6 +98,7 @@ final class AppState: ObservableObject {
         self.clashAPIService = clashAPIService
         self.systemProxyService = systemProxyService
         self.diagnosticsService = diagnosticsService
+        self.coreStatusModel = coreStatusModel
         self.dashboardViewModel = DashboardViewModel(
             proxyService: proxyService,
             clashAPIService: clashAPIService,
@@ -96,7 +107,8 @@ final class AppState: ObservableObject {
             runtimeCatalogLoader: runtimeCatalogLoader,
             systemProxyService: systemProxyService,
             diagnosticsService: diagnosticsService,
-            fileStorage: fileStorage
+            fileStorage: fileStorage,
+            coreStatusModel: coreStatusModel
         )
         self.profilesViewModel = ProfilesViewModel(
             profileService: profileService,
@@ -135,7 +147,11 @@ final class AppState: ObservableObject {
         }
 
         overridesService.onScriptDeleted = { [weak profileService] scriptID in
-            try? profileService?.clearOverrideAssociations(scriptID: scriptID)
+            do {
+                try profileService?.clearOverrideAssociations(scriptID: scriptID)
+            } catch {
+                profileService?.reportError("清理已删除脚本的配置关联失败：\(error.localizedDescription)")
+            }
         }
 
         Task {
@@ -144,9 +160,17 @@ final class AppState: ObservableObject {
         }
     }
 
+    private var didPrepareTermination = false
+
     /// 在 `applicationShouldTerminate` 的 `.terminateLater` 流程中同步执行。
     func prepareForTermination() {
+        guard !didPrepareTermination else { return }
+        didPrepareTermination = true
+        systemProxyService.beginTermination()
         proxyService.terminateCoreSynchronouslyIfNeeded()
         systemProxyService.restoreSynchronouslyIfNeeded()
+        singBoxManager.recordTerminationRecovery(
+            systemProxyService.errorMessage ?? systemProxyService.lastRecoveryMessage ?? "退出时没有待恢复的系统代理快照。"
+        )
     }
 }

@@ -42,11 +42,13 @@ struct RuntimeConfigurationService: Sendable {
         }
 
         do {
-            try fileStorage.ensureDirectoriesExist()
-            try fileStorage.writeDataAtomically(
-                artifact.jsonData,
-                to: fileStorage.runtimeActiveConfigURL
-            )
+            try await Task.detached(priority: .userInitiated) {
+                try fileStorage.ensureDirectoriesExist()
+                try fileStorage.writeDataAtomically(
+                    artifact.jsonData,
+                    to: fileStorage.runtimeActiveConfigURL
+                )
+            }.value
         } catch {
             throw OverrideError.storageError(error.localizedDescription)
         }
@@ -58,6 +60,27 @@ struct RuntimeConfigurationService: Sendable {
         sourceURL: URL,
         script: OverrideScript?,
         dnsSettingsOverride: DNSOverrideSettings? = nil
+    ) async throws -> RuntimeConfigurationArtifact {
+        // 调用方可能在 MainActor；整条转换链在独立任务中执行，只有 Sendable 产物跨边界。
+        let task = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            return try await makeArtifactInBackground(
+                sourceURL: sourceURL, script: script, dnsSettingsOverride: dnsSettingsOverride
+            )
+        }
+        return try await withTaskCancellationHandler {
+            let artifact = try await task.value
+            try Task.checkCancellation()
+            return artifact
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    private func makeArtifactInBackground(
+        sourceURL: URL,
+        script: OverrideScript?,
+        dnsSettingsOverride: DNSOverrideSettings?
     ) async throws -> RuntimeConfigurationArtifact {
         guard fileStorage.fileExists(at: sourceURL) else {
             throw OverrideError.configurationReadFailed(
@@ -125,7 +148,9 @@ struct RuntimeConfigurationService: Sendable {
             )
         }
 
+        try Task.checkCancellation()
         try await validateGeneratedConfiguration(jsonData)
+        try Task.checkCancellation()
 
         return RuntimeConfigurationArtifact(
             sourceURL: sourceURL,

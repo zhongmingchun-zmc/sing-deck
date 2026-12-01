@@ -30,6 +30,10 @@ final class ProxyService: ObservableObject {
         manager.runtimeConfigURL
     }
 
+    var logStorageErrorMessage: String? {
+        manager.logStorageErrorMessage
+    }
+
     var logs: [SingBoxLogEntry] {
         manager.logs
     }

@@ -34,6 +34,28 @@ struct SingBoxConfigurationInspector: Sendable {
     }
 }
 
+/// 配置检查与文件属性的只读快照；由后台任务生成后一次性更新页面。
+struct ConfigurationFileSnapshot: Sendable {
+    let summary: SingBoxConfigurationSummary
+    let sizeBytes: Int64?
+    let modifiedAt: Date?
+
+    static func read(
+        at url: URL, storage: FileStorage,
+        inspector: SingBoxConfigurationInspector = SingBoxConfigurationInspector()
+    ) -> ConfigurationFileSnapshot {
+        guard storage.fileExists(at: url) else {
+            return ConfigurationFileSnapshot(summary: .unavailable, sizeBytes: nil, modifiedAt: nil)
+        }
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return ConfigurationFileSnapshot(
+            summary: inspector.inspect(configURL: url),
+            sizeBytes: storage.fileSize(at: url),
+            modifiedAt: attributes?[.modificationDate] as? Date
+        )
+    }
+}
+
 /// 从当前实际运行的配置中读取代理组声明顺序，供 Clash API 数据重新排列。
 struct SingBoxProxyGroupOrderInspector: Sendable {
     private static let groupTypes: Set<String> = [

@@ -27,6 +27,7 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
     @Published var effectiveConfigURL: URL
     @Published var runtimeConfigURL: URL?
     @Published var logs: [SingBoxLogEntry] = []
+    var logStorageErrorMessage: String?
     @Published var lastCheckResult: SingBoxCheckResult?
 
     let defaultConfigURL: URL
@@ -38,6 +39,8 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
     var terminateCount = 0
     var validatedURLs: [URL?] = []
     var startError: SingBoxError?
+    /// 让 start() 先失败指定次数再恢复成功，模拟「新配置启动失败 → 回滚后旧内核恢复」。
+    var startFailuresRemaining = 0
 
     init(storage: FileStorage) {
         defaultConfigURL = storage.defaultActiveConfigURL
@@ -104,6 +107,11 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
 
     func start() async throws {
         startCount += 1
+        if startFailuresRemaining > 0 {
+            startFailuresRemaining -= 1
+            state = .failed("模拟内核启动失败")
+            throw SingBoxError.launchFailed("模拟内核启动失败")
+        }
         state = .starting
         if let startError {
             state = .failed(startError.localizedDescription)
@@ -125,6 +133,165 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
     func terminateSynchronouslyIfNeeded() {
         terminateCount += 1
         state = .stopped
+    }
+}
+
+/// 记录内核重启协调调用次数，验证 ProfileService 正确划分事务边界。
+@MainActor
+final class FakeSystemProxyCoordinator: SystemProxyCoordinating {
+    private(set) var beginCount = 0
+    private(set) var endCount = 0
+
+    func beginCoreRestart() {
+        beginCount += 1
+    }
+
+    func endCoreRestartAndReapply() async {
+        endCount += 1
+    }
+}
+
+/// 主Actor 轮询等待异步回调（如 publisher 驱动的恢复逻辑）完成。
+@MainActor
+func waitUntil(
+    timeoutSeconds: TimeInterval = 2,
+    _ condition: () -> Bool
+) async -> Bool {
+    let deadline = Date().addingTimeInterval(timeoutSeconds)
+    while Date() < deadline {
+        if condition() {
+            return true
+        }
+        try? await Task.sleep(nanoseconds: 10_000_000)
+    }
+    return condition()
+}
+
+/// 内存版 systemsetup 客户端：记录 apply/restore 调用，验证系统代理在切换期间的行为。
+final class FakeSystemProxyClient: SystemProxyClientProtocol, @unchecked Sendable {
+    private let lock = NSLock()
+    private var states: [String: SystemProxyServiceState]
+    private var serviceList: [SystemProxyNetworkService]
+    private var shouldFailApply = false
+    private var appliedEndpointList: [SystemProxyEndpoint] = []
+    private var restoredStateBatches: [[SystemProxyServiceState]] = []
+
+    init(services: [SystemProxyServiceState]) {
+        states = Dictionary(uniqueKeysWithValues: services.map { ($0.serviceName, $0) })
+        serviceList = services.map { SystemProxyNetworkService(name: $0.serviceName, isEnabled: true) }
+    }
+
+    var appliedEndpoints: [SystemProxyEndpoint] {
+        lock.lock(); defer { lock.unlock() }
+        return appliedEndpointList
+    }
+
+    var restoredBatches: [[SystemProxyServiceState]] {
+        lock.lock(); defer { lock.unlock() }
+        return restoredStateBatches
+    }
+
+    var applyShouldFail: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return shouldFailApply }
+        set { lock.lock(); defer { lock.unlock() }; shouldFailApply = newValue }
+    }
+
+    func networkServices() async throws -> [SystemProxyNetworkService] {
+        lock.lock(); defer { lock.unlock() }
+        return serviceList
+    }
+
+    func networkServicesSynchronously() throws -> [SystemProxyNetworkService] {
+        lock.lock(); defer { lock.unlock() }
+        return serviceList
+    }
+
+    func readServiceState(named serviceName: String) async throws -> SystemProxyServiceState {
+        try readServiceStateSynchronously(named: serviceName)
+    }
+
+    func readServiceStateSynchronously(named serviceName: String) throws -> SystemProxyServiceState {
+        lock.lock(); defer { lock.unlock() }
+        if let state = states[serviceName] {
+            return state
+        }
+        throw SystemProxyError.commandFailed(
+            command: "networksetup",
+            exitCode: 1,
+            output: "测试中未配置网络服务 \(serviceName)"
+        )
+    }
+
+    func apply(_ endpoint: SystemProxyEndpoint, to serviceNames: [String]) async throws {
+        lock.lock()
+        defer { lock.unlock() }
+        if shouldFailApply {
+            throw SystemProxyError.commandFailed(
+                command: "networksetup",
+                exitCode: 1,
+                output: "测试注入的 apply 失败"
+            )
+        }
+        appliedEndpointList.append(endpoint)
+        for name in serviceNames {
+            let base = states[name] ?? Self.disabledState(name)
+            states[name] = Self.managedState(from: base, endpoint: endpoint)
+        }
+    }
+
+    func restore(_ restoredStates: [SystemProxyServiceState]) async throws {
+        lock.lock()
+        restoredStateBatches.append(restoredStates)
+        for state in restoredStates {
+            states[state.serviceName] = state
+        }
+        lock.unlock()
+    }
+
+    func restoreSynchronously(_ restoredStates: [SystemProxyServiceState]) throws {
+        lock.lock()
+        restoredStateBatches.append(restoredStates)
+        for state in restoredStates {
+            states[state.serviceName] = state
+        }
+        lock.unlock()
+    }
+
+    private static func disabledState(_ name: String) -> SystemProxyServiceState {
+        SystemProxyServiceState(
+            serviceName: name,
+            web: SystemProxyProtocolState(isEnabled: false, server: nil, port: nil, requiresAuthentication: false),
+            secureWeb: SystemProxyProtocolState(isEnabled: false, server: nil, port: nil, requiresAuthentication: false),
+            socks: SystemProxyProtocolState(isEnabled: false, server: nil, port: nil, requiresAuthentication: false),
+            autoProxyURL: nil,
+            autoProxyEnabled: false,
+            autoDiscoveryEnabled: false
+        )
+    }
+
+    private static func managedState(
+        from base: SystemProxyServiceState,
+        endpoint: SystemProxyEndpoint
+    ) -> SystemProxyServiceState {
+        var web = base.web
+        var secureWeb = base.secureWeb
+        var socks = base.socks
+        if endpoint.supportsHTTP {
+            web = SystemProxyProtocolState(isEnabled: true, server: endpoint.host, port: endpoint.port, requiresAuthentication: false)
+            secureWeb = SystemProxyProtocolState(isEnabled: true, server: endpoint.host, port: endpoint.port, requiresAuthentication: false)
+        }
+        if endpoint.supportsSOCKS {
+            socks = SystemProxyProtocolState(isEnabled: true, server: endpoint.host, port: endpoint.port, requiresAuthentication: false)
+        }
+        return SystemProxyServiceState(
+            serviceName: base.serviceName,
+            web: web,
+            secureWeb: secureWeb,
+            socks: socks,
+            autoProxyURL: base.autoProxyURL,
+            autoProxyEnabled: false,
+            autoDiscoveryEnabled: false
+        )
     }
 }
 

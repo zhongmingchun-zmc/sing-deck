@@ -32,9 +32,15 @@ final class ProfileService: ObservableObject, ProfileManaging {
     @Published private(set) var activeProfileID: UUID?
     @Published private(set) var backups: [ConfigBackupRecord] = []
     @Published private(set) var lastRemoteConversionSummary: String?
+    /// 「UserDefaults 活动路径 / 索引 activeProfileID / 内核 activeConfigURL」三处状态不一致时的提醒。
+    @Published private(set) var activeConfigConsistencyWarning: String?
+    @Published private(set) var lastIndexLoadError: String?
+    @Published private(set) var lastErrorMessage: String?
 
+    private var indexWriteBlocked = false
     private let fileStorage: FileStorage
     private let singBoxManager: any SingBoxManaging
+    private let systemProxyCoordinator: (any SystemProxyCoordinating)?
 
     private static let backupTimestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -70,19 +76,27 @@ final class ProfileService: ObservableObject, ProfileManaging {
 
     init(
         fileStorage: FileStorage,
-        singBoxManager: any SingBoxManaging
+        singBoxManager: any SingBoxManaging,
+        systemProxyCoordinator: (any SystemProxyCoordinating)? = nil
     ) {
         self.fileStorage = fileStorage
         self.singBoxManager = singBoxManager
+        self.systemProxyCoordinator = systemProxyCoordinator
         reload()
     }
 
     /// 重新加载配置列表与备份列表；若首次进入且已有 `configs/active.json`，会无损登记一份初始档案。
     func reload() {
-        try? fileStorage.ensureDirectoriesExist()
+        do {
+            try fileStorage.ensureDirectoriesExist()
+        } catch {
+            reportError("创建配置目录失败：\(error.localizedDescription)")
+            return
+        }
         loadProfileIndex()
         bootstrapFromExistingActiveConfigIfNeeded()
         refreshBackups()
+        reconcileActiveConfigState()
     }
 
     func profileFileURL(for profile: ConfigProfile) -> URL {
@@ -401,16 +415,23 @@ final class ProfileService: ObservableObject, ProfileManaging {
         if let index = profiles.firstIndex(where: { $0.id == profile.id }) {
             profiles[index].lastValidatedAt = result.checkedAt
             profiles[index].fileSize = Int64(data.count)
-            try? saveProfileIndex()
+            do {
+                try saveProfileIndex()
+            } catch {
+                reportError("配置校验通过，但保存校验记录失败：\(error.localizedDescription)")
+                throw error
+            }
         }
 
         return result
     }
 
-    /// 切换生效配置：
-    /// 1. 切换前强制用 `sing-box check` 校验目标配置，校验失败绝不覆盖 `active.json` 也不中断当前内核；
-    /// 2. 覆盖 `configs/active.json` 前自动备份原有 `active.json` 到 `configs/backup/`；
-    /// 3. 若内核正在运行，必须优雅停止并重启内核以加载新配置，避免运行状态与数据源不一致。
+    /// 切换生效配置（事务化）：
+    /// 1. 切换前强制用 `sing-box check` 校验目标配置，校验失败不触碰任何状态；
+    /// 2. 记录旧 `active.json` 内容、索引快照并自动备份，供失败后回滚；
+    /// 3. 内核运行中时先停止内核，期间系统代理由 `SystemProxyCoordinating` 保持；
+    /// 4. 覆盖 `configs/active.json`、更新索引并同步内核活动路径；
+    /// 5. 重启内核失败时回滚旧配置与索引并尝试重启旧内核；回滚自身失败则显式报告回滚不完整。
     @discardableResult
     func switchProfile(_ profile: ConfigProfile) async throws -> ProfileSwitchResult {
         try ensureDirectories()
@@ -426,12 +447,19 @@ final class ProfileService: ObservableObject, ProfileManaging {
             throw ProfileError.storageError(error.localizedDescription)
         }
 
-        // 第一步：切换前必须通过完整校验（JSON + sing-box check）。
+        // 第一步：切换前必须通过完整校验（JSON + sing-box check），失败时什么都不修改。
         try validateJSONSyntax(targetData)
         let checkResult = try await validateWithKernel(fileURL: sourceProfileURL)
 
-        // 第二步：覆盖 active.json 前自动备份现有 active.json。
         let activeURL = fileStorage.defaultActiveConfigURL
+
+        // 事务起点：记录旧 active.json 内容、索引快照与备份，供失败后回滚。
+        let previousData: Data? = fileStorage.fileExists(at: activeURL)
+            ? try fileStorage.readData(at: activeURL)
+            : nil
+        let previousProfileID = activeProfileID
+        let previousProfiles = profiles
+        let previousManagerConfigURL = singBoxManager.activeConfigURL
         var backupURL: URL?
         if fileStorage.fileExists(at: activeURL) {
             let record = try createBackupCopy(of: activeURL, prefix: "active-before-switch")
@@ -441,37 +469,174 @@ final class ProfileService: ObservableObject, ProfileManaging {
         let shouldRestart = singBoxManager.state.isRunning
             || singBoxManager.state == .starting
         if shouldRestart {
-            try await singBoxManager.stop()
+            systemProxyCoordinator?.beginCoreRestart()
         }
 
-        // 第三步：原子写入 active.json 并同步 SingBoxManager 路径。
-        try writeProfileData(targetData, to: activeURL)
-        singBoxManager.setActiveConfigURL(activeURL)
+        // 标记“active.json 与索引已开始被修改”；此后任何失败都必须走完整回滚。
+        var didMutateDeployment = false
+        do {
+            // 第二步：停止内核；切换期间系统代理保持受管状态，不会被自动恢复。
+            if shouldRestart {
+                try await singBoxManager.stop()
+            }
 
-        activeProfileID = profile.id
-        if let index = profiles.firstIndex(where: { $0.id == profile.id }) {
-            profiles[index].lastValidatedAt = checkResult.checkedAt
-            profiles[index].fileSize = Int64(targetData.count)
-            profiles[index].updatedAt = Date()
+            // 第三步：原子写入 active.json 并同步内核活动路径。
+            try writeProfileData(targetData, to: activeURL)
+            singBoxManager.setActiveConfigURL(activeURL)
+
+            didMutateDeployment = true
+            activeProfileID = profile.id
+            if let index = profiles.firstIndex(where: { $0.id == profile.id }) {
+                profiles[index].lastValidatedAt = checkResult.checkedAt
+                profiles[index].fileSize = Int64(targetData.count)
+                profiles[index].updatedAt = Date()
+            }
+            try saveProfileIndex()
+            refreshBackups()
+
+            // 第四步：若内核原先在运行，重启以使新配置生效。
+            if shouldRestart {
+                do {
+                    try await singBoxManager.start()
+                } catch {
+                    return await rollbackAfterCoreStartFailure(
+                        attemptedProfile: profile,
+                        previousData: previousData,
+                        previousProfileID: previousProfileID,
+                        previousProfiles: previousProfiles,
+                        previousManagerConfigURL: previousManagerConfigURL,
+                        activeURL: activeURL,
+                        backupURL: backupURL,
+                        coreError: error.localizedDescription
+                    )
+                }
+                await systemProxyCoordinator?.endCoreRestartAndReapply()
+            }
+
+            let updatedProfile = profiles.first(where: { $0.id == profile.id }) ?? profile
+            if shouldRestart {
+                return .switchedWithRestart(profile: updatedProfile, backupURL: backupURL)
+            }
+            return .switchedWithoutRestart(profile: updatedProfile, backupURL: backupURL)
+        } catch {
+            if didMutateDeployment {
+                // 索引保存或后续步骤失败：active.json 已被覆盖，必须完整回滚。
+                return await rollbackAfterCoreStartFailure(
+                    attemptedProfile: profile,
+                    previousData: previousData,
+                    previousProfileID: previousProfileID,
+                    previousProfiles: previousProfiles,
+                    previousManagerConfigURL: previousManagerConfigURL,
+                    activeURL: activeURL,
+                    backupURL: backupURL,
+                    coreError: error.localizedDescription
+                )
+            }
+            // 停止内核或首次写入失败：active.json / 索引未被修改，只需结束代理协调。
+            if shouldRestart {
+                await systemProxyCoordinator?.endCoreRestartAndReapply()
+            }
+            throw error
         }
-        try saveProfileIndex()
-        refreshBackups()
+    }
 
-        // 第四步：若内核原先在运行，重启以使新配置生效。
-        if shouldRestart {
+    /// 新内核启动或部署失败后的回滚：恢复 active.json、索引与内核活动路径，并尝试重启旧内核。
+    private func rollbackAfterCoreStartFailure(
+        attemptedProfile: ConfigProfile,
+        previousData: Data?,
+        previousProfileID: UUID?,
+        previousProfiles: [ConfigProfile],
+        previousManagerConfigURL: URL,
+        activeURL: URL,
+        backupURL: URL?,
+        coreError: String
+    ) async -> ProfileSwitchResult {
+        // 恢复内核活动路径（含用户自定义 active.json 路径）与覆写/校验状态。
+        singBoxManager.setActiveConfigURL(previousManagerConfigURL)
+
+        profiles = previousProfiles
+        activeProfileID = previousProfileID
+        var rollbackMessages: [String] = []
+        do {
+            try saveProfileIndex()
+        } catch {
+            rollbackMessages.append("恢复配置索引失败：\(error.localizedDescription)")
+        }
+
+        if let previousData {
             do {
-                try await singBoxManager.start()
+                try writeProfileData(previousData, to: activeURL)
             } catch {
-                throw ProfileError.coreRestartFailed(error.localizedDescription)
+                rollbackMessages.append("恢复 active.json 失败：\(error.localizedDescription)")
+            }
+        } else {
+            do {
+                try fileStorage.removeItemIfExists(at: activeURL)
+            } catch {
+                rollbackMessages.append("移除本次新增 active.json 失败：\(error.localizedDescription)")
             }
         }
+        refreshBackups()
 
-        let updatedProfile = profiles.first(where: { $0.id == profile.id }) ?? profile
-        return ProfileSwitchResult(
-            profile: updatedProfile,
+        var oldCoreRunning = false
+        do {
+            try await singBoxManager.start()
+            oldCoreRunning = singBoxManager.state.isRunning
+        } catch {
+            reportError("已回滚配置但旧内核重启失败：\(error.localizedDescription)")
+        }
+
+        await systemProxyCoordinator?.endCoreRestartAndReapply()
+
+        let trimmedCoreError = coreError.isEmpty ? "未知错误" : coreError
+        if rollbackMessages.isEmpty {
+            return .rolledBack(
+                profile: attemptedProfile,
+                backupURL: backupURL,
+                coreError: trimmedCoreError,
+                oldCoreRunning: oldCoreRunning
+            )
+        }
+        return .rollbackIncomplete(
+            profile: attemptedProfile,
             backupURL: backupURL,
-            didRestartCore: shouldRestart
+            rollbackError: rollbackMessages.joined(separator: "；"),
+            coreError: trimmedCoreError
         )
+    }
+
+    /// 校正「UserDefaults 活动路径 / 索引 activeProfileID / 内核 activeConfigURL」三处状态。
+    ///
+    /// 以受管 `active.json` 与内核路径为事实；发现不一致时只在 UI 提醒，不静默覆盖任何一方。
+    private func reconcileActiveConfigState() {
+        let managedPath = singBoxManager.activeConfigURL
+            .standardizedFileURL
+            .path
+        let defaultPath = fileStorage.defaultActiveConfigURL
+            .standardizedFileURL
+            .path
+
+        if managedPath != defaultPath {
+            activeConfigConsistencyWarning =
+                "内核配置路径（\(managedPath)）与受管 active.json（\(defaultPath)）不一致；"
+                + "切换配置时会写回受管 active.json。"
+            return
+        }
+
+        if let activeProfileID {
+            if !profiles.contains(where: { $0.id == activeProfileID }) {
+                activeConfigConsistencyWarning =
+                    "配置索引登记的当前生效配置已不存在，请重新选择配置。"
+            } else {
+                activeConfigConsistencyWarning = nil
+            }
+        } else if fileStorage.fileExists(at: fileStorage.defaultActiveConfigURL),
+                  !profiles.isEmpty {
+            activeConfigConsistencyWarning =
+                "存在生效配置文件，但索引未登记当前配置；请在配置列表中重新选择。"
+        } else {
+            activeConfigConsistencyWarning = nil
+        }
     }
 
     /// 删除指定配置档案（删除前先备份到 `configs/backup/`；禁止删除运行中的当前生效配置）。
@@ -538,7 +703,16 @@ final class ProfileService: ObservableObject, ProfileManaging {
     }
 
     func refreshBackups() {
-        let jsonURLs = fileStorage.listJSONFiles(in: fileStorage.configsBackupDirectoryURL)
+        let jsonURLs: [URL]
+        do {
+            jsonURLs = try FileManager.default.contentsOfDirectory(
+                at: fileStorage.configsBackupDirectoryURL,
+                includingPropertiesForKeys: nil
+            ).filter { $0.pathExtension.lowercased() == "json" && fileStorage.fileExists(at: $0) }
+        } catch {
+            reportError("读取配置备份目录失败：\(error.localizedDescription)")
+            return
+        }
         backups = jsonURLs
             .map { url in
                 ConfigBackupRecord(
@@ -565,11 +739,18 @@ final class ProfileService: ObservableObject, ProfileManaging {
         }
     }
 
+    /// 组合根等调用方可报告启动维护失败，页面直接读取服务错误。
+    func reportError(_ message: String) {
+        lastErrorMessage = message
+    }
+
     private func loadProfileIndex() {
         let indexURL = fileStorage.profilesIndexURL
-        guard fileStorage.fileExists(at: indexURL) else {
+        indexWriteBlocked = false
+        guard FileManager.default.fileExists(atPath: indexURL.path) else {
             profiles = []
             activeProfileID = nil
+            lastIndexLoadError = nil
             return
         }
 
@@ -598,7 +779,27 @@ final class ProfileService: ObservableObject, ProfileManaging {
             } else {
                 activeProfileID = nil
             }
+            lastIndexLoadError = nil
         } catch {
+            let cause = error.localizedDescription
+            // 保留原文件，备份成功后才允许下一次保存替换损坏索引。
+            // UUID 防止同一秒多次加载覆盖已有取证文件。
+            let backupURL = indexURL.deletingLastPathComponent().appendingPathComponent(
+                "index.corrupt-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString).json"
+            )
+            do {
+                let attributes = try FileManager.default.attributesOfItem(atPath: indexURL.path)
+                guard attributes[.type] as? FileAttributeType == .typeRegular else {
+                    throw ProfileError.storageError("索引路径不是普通文件，未覆盖该路径。")
+                }
+                try FileManager.default.copyItem(at: indexURL, to: backupURL)
+                lastIndexLoadError =
+                    "配置索引读取失败，已保留损坏文件备份：\(backupURL.path)。可重新导入配置。\n原因：\(cause)"
+            } catch {
+                indexWriteBlocked = true
+                lastIndexLoadError =
+                    "配置索引读取失败，且备份未成功；已禁止覆盖原索引。\n读取失败：\(cause)\n备份失败：\(error.localizedDescription)"
+            }
             profiles = []
             activeProfileID = nil
         }
@@ -607,14 +808,20 @@ final class ProfileService: ObservableObject, ProfileManaging {
     /// 首次进入 Phase 3 时，如果 `profiles/index.json` 尚不存在且 `configs/active.json` 已有真实配置，
     /// 复制一份无损快照登记为初始档案，不修改也不覆盖原有 `active.json`。
     private func bootstrapFromExistingActiveConfigIfNeeded() {
-        guard !fileStorage.fileExists(at: fileStorage.profilesIndexURL),
+        guard !indexWriteBlocked,
+              lastIndexLoadError == nil,
+              !fileStorage.fileExists(at: fileStorage.profilesIndexURL),
               profiles.isEmpty,
               fileStorage.fileExists(at: fileStorage.defaultActiveConfigURL) else {
             return
         }
 
-        guard let data = try? fileStorage.readData(at: fileStorage.defaultActiveConfigURL),
-              (try? JSONSerialization.jsonObject(with: data, options: [])) != nil else {
+        let data: Data
+        do {
+            data = try fileStorage.readData(at: fileStorage.defaultActiveConfigURL)
+            _ = try JSONSerialization.jsonObject(with: data, options: [])
+        } catch {
+            reportError("登记已有生效配置失败：\(error.localizedDescription)")
             return
         }
 
@@ -640,11 +847,14 @@ final class ProfileService: ObservableObject, ProfileManaging {
             activeProfileID = profile.id
             try saveProfileIndex()
         } catch {
-            // 引导登记失败不影响用户手动导入。
+            reportError("登记已有生效配置失败：\(error.localizedDescription)")
         }
     }
 
     private func saveProfileIndex() throws {
+        guard !indexWriteBlocked else {
+            throw ProfileError.storageError(lastIndexLoadError ?? "索引备份未成功，禁止覆盖。")
+        }
         let document = ProfileIndexDocument(
             activeProfileID: activeProfileID,
             profiles: profiles
@@ -655,7 +865,9 @@ final class ProfileService: ObservableObject, ProfileManaging {
             encoder.dateEncodingStrategy = .iso8601
             let data = try encoder.encode(document)
             try fileStorage.writeDataAtomically(data, to: fileStorage.profilesIndexURL)
+            lastErrorMessage = nil
         } catch {
+            reportError("保存配置索引失败：\(error.localizedDescription)")
             throw ProfileError.storageError(error.localizedDescription)
         }
     }
