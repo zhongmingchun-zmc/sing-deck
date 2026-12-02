@@ -37,10 +37,10 @@ final class ClashAPIService: ObservableObject {
     let defaultDelayTestURL = URL(string: "https://www.gstatic.com/generate_204")!
 
     private let manager: any SingBoxManaging
-    private let fileStorage: FileStorage
-    private let configurationLoader: ClashAPIConfigurationLoader
+    private let fileStorage: any FileStoring
+    private let configurationLoader: any ClashAPIConfigurationLoading
     private let clientFactory: ClashAPIClientFactory
-    private let proxyGroupOrderInspector = SingBoxProxyGroupOrderInspector()
+    private let proxyGroupOrderInspector: any ProxyGroupOrderInspecting
 
     private var client: (any ClashAPIClientProtocol)?
     private var configuredProxyGroupOrder: [String] = []
@@ -53,15 +53,19 @@ final class ClashAPIService: ObservableObject {
 
     init(
         manager: any SingBoxManaging,
-        fileStorage: FileStorage,
+        fileStorage: any FileStoring,
         clientFactory: @escaping ClashAPIClientFactory = { configuration in
             SingBoxAPIClient(configuration: configuration)
-        }
+        },
+        configurationLoader: (any ClashAPIConfigurationLoading)? = nil,
+        proxyGroupOrderInspector: any ProxyGroupOrderInspecting = SingBoxProxyGroupOrderInspector()
     ) {
         self.manager = manager
         self.fileStorage = fileStorage
         self.clientFactory = clientFactory
-        self.configurationLoader = ClashAPIConfigurationLoader(fileStorage: fileStorage)
+        self.configurationLoader = configurationLoader
+            ?? ClashAPIConfigurationLoader(fileStorage: fileStorage)
+        self.proxyGroupOrderInspector = proxyGroupOrderInspector
         Task { [weak self] in await self?.refreshConfigRoutingMetadata() }
         bindManager()
     }
@@ -315,7 +319,7 @@ final class ClashAPIService: ObservableObject {
 
     nonisolated private static func loadRouteFinalOutboundName(
         from configURL: URL,
-        fileStorage: FileStorage
+        fileStorage: any FileStoring
     ) -> String? {
         guard let data = try? fileStorage.readData(at: configURL),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

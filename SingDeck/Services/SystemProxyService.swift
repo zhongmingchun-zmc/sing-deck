@@ -16,9 +16,9 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
     @Published private(set) var desiredEnabled: Bool
 
     private let manager: any SingBoxManaging
-    private let fileStorage: FileStorage
+    private let fileStorage: any FileStoring
     private let client: SystemProxyClientProtocol
-    private let configurationLoader: SystemProxyConfigurationLoader
+    private let configurationLoader: any SystemProxyConfigurationLoading
     private let userDefaults: UserDefaults
 
     private static let desiredEnabledDefaultsKey =
@@ -65,9 +65,9 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
 
     init(
         manager: any SingBoxManaging,
-        fileStorage: FileStorage,
+        fileStorage: any FileStoring,
         client: SystemProxyClientProtocol = NetworksetupSystemProxyClient(),
-        configurationLoader: SystemProxyConfigurationLoader = SystemProxyConfigurationLoader(),
+        configurationLoader: any SystemProxyConfigurationLoading = SystemProxyConfigurationLoader(),
         userDefaults: UserDefaults = .standard,
         automaticallyBootstrap: Bool = true
     ) {

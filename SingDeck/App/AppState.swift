@@ -38,25 +38,49 @@ final class AppState: ObservableObject {
         self.appInfo = appInfo
         self.fileStorage = fileStorage
 
+        let overrideExecution = OverrideExecutionService()
+        let geoBinder = GeoResourceBinder()
+        let dnsBuilder = DNSConfigurationBuilder()
+        let geoManifestStore = GeoResourceManifestStore(fileStorage: fileStorage)
+        let geoDownloader = GeoResourceDownloader()
+        let clashConfigurationLoader = ClashAPIConfigurationLoader(fileStorage: fileStorage)
+        let proxyGroupOrderInspector = SingBoxProxyGroupOrderInspector()
+        let systemProxyConfigurationLoader = SystemProxyConfigurationLoader()
+        let runtimeCatalogInspector = SingBoxRuntimeProxyCatalogInspector()
+
+        let clipboard = SystemClipboardWriter()
+        let importFilePicker = AppKitImportFilePicker()
+        let fileRevealer = WorkspaceFileRevealer()
+
         let manager = SingBoxManager(fileStorage: fileStorage)
         let proxyService = ProxyService(manager: manager)
-        let executionService = OverrideExecutionService()
         let overridesService = OverridesService(
             fileStorage: fileStorage,
-            executionService: executionService
+            executionService: overrideExecution
         )
-        let geoResourceService = GeoResourceService(fileStorage: fileStorage)
+        let geoResourceService = GeoResourceService(
+            fileStorage: fileStorage,
+            manifestStore: geoManifestStore,
+            downloader: geoDownloader
+        )
         let dnsSettingsStore = DNSOverrideSettingsStore()
         let dnsSettingsProvider: DNSOverrideSettingsProvider = {
             try dnsSettingsStore.load()
         }
         let runtimeConfigurationService = RuntimeConfigurationService(
             fileStorage: fileStorage,
-            executionService: executionService,
+            executionService: overrideExecution,
             geoResourceProvider: geoResourceService,
-            dnsSettingsProvider: dnsSettingsProvider
+            dnsSettingsProvider: dnsSettingsProvider,
+            geoBinder: geoBinder,
+            dnsBuilder: dnsBuilder
         )
-        let systemProxyService = SystemProxyService(manager: manager, fileStorage: fileStorage)
+        let systemProxyService = SystemProxyService(
+            manager: manager,
+            fileStorage: fileStorage,
+            client: NetworksetupSystemProxyClient(),
+            configurationLoader: systemProxyConfigurationLoader
+        )
         let profileService = ProfileService(
             fileStorage: fileStorage,
             singBoxManager: manager,
@@ -80,10 +104,16 @@ final class AppState: ObservableObject {
             profileService: profileService,
             overridesService: overridesService,
             runtimeConfigurationResolver: runtimeConfigurationResolver,
+            inspector: runtimeCatalogInspector,
             dnsSettingsProvider: dnsSettingsProvider,
             geoManifestURL: fileStorage.geoManifestURL
         )
-        let clashAPIService = ClashAPIService(manager: manager, fileStorage: fileStorage)
+        let clashAPIService = ClashAPIService(
+            manager: manager,
+            fileStorage: fileStorage,
+            configurationLoader: clashConfigurationLoader,
+            proxyGroupOrderInspector: proxyGroupOrderInspector
+        )
         let diagnosticsService = DiagnosticsService()
         let coreStatusModel = CoreStatusModel(proxyService: proxyService, clashAPIService: clashAPIService)
 
@@ -108,18 +138,23 @@ final class AppState: ObservableObject {
             systemProxyService: systemProxyService,
             diagnosticsService: diagnosticsService,
             fileStorage: fileStorage,
+            clipboard: clipboard,
             coreStatusModel: coreStatusModel
         )
         self.profilesViewModel = ProfilesViewModel(
             profileService: profileService,
             proxyService: proxyService,
             overridesService: overridesService,
-            runtimeConfigurationService: runtimeConfigurationService
+            runtimeConfigurationService: runtimeConfigurationService,
+            filePicker: importFilePicker,
+            fileRevealer: fileRevealer
         )
         self.overridesViewModel = OverridesViewModel(
             overridesService: overridesService,
             profileService: profileService,
-            runtimeConfigurationService: runtimeConfigurationService
+            runtimeConfigurationService: runtimeConfigurationService,
+            filePicker: importFilePicker,
+            fileRevealer: fileRevealer
         )
         self.proxiesViewModel = ProxiesViewModel(
             clashAPIService: clashAPIService,
@@ -135,7 +170,8 @@ final class AppState: ObservableObject {
             dnsSettingsStore: dnsSettingsStore,
             runtimeConfigurationResolver: runtimeConfigurationResolver,
             proxyService: proxyService,
-            profileService: profileService
+            profileService: profileService,
+            fileRevealer: fileRevealer
         )
 
         manager.setRuntimeConfigurationProvider { [weak runtimeConfigurationResolver] sourceURL in

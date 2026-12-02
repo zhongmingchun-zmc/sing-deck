@@ -1,4 +1,3 @@
-import AppKit
 import Combine
 import Foundation
 
@@ -64,6 +63,7 @@ final class DashboardViewModel: ObservableObject {
     private let systemProxyService: SystemProxyService
     private let diagnosticsService: DiagnosticsService
     private let fileStorage: FileStorage
+    private let clipboard: any ClipboardWriting
     private let localIPProvider: LocalIPProvider
     private let configurationInspector: SingBoxConfigurationInspector
     private let userDefaults: UserDefaults
@@ -80,6 +80,7 @@ final class DashboardViewModel: ObservableObject {
         systemProxyService: SystemProxyService,
         diagnosticsService: DiagnosticsService,
         fileStorage: FileStorage,
+        clipboard: any ClipboardWriting,
         localIPProvider: LocalIPProvider = LocalIPProvider(),
         configurationInspector: SingBoxConfigurationInspector = SingBoxConfigurationInspector(),
         memoryReader: ProcessMemoryReader = ProcessMemoryReader(),
@@ -93,6 +94,7 @@ final class DashboardViewModel: ObservableObject {
         self.systemProxyService = systemProxyService
         self.diagnosticsService = diagnosticsService
         self.fileStorage = fileStorage
+        self.clipboard = clipboard
         self.localIPProvider = localIPProvider
         self.configurationInspector = configurationInspector
         self.userDefaults = userDefaults
@@ -591,8 +593,7 @@ final class DashboardViewModel: ObservableObject {
 
     func copyLocalIP() {
         guard let address = localNetworkInfo.ipv4Address else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(address, forType: .string)
+        clipboard.writeString(address)
     }
 
     func clearLogs() {
@@ -604,8 +605,7 @@ final class DashboardViewModel: ObservableObject {
         let content = logs
             .map { "[\(formatter.string(from: $0.timestamp))] [\($0.level.tag)] \($0.message)" }
             .joined(separator: "\n")
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(content, forType: .string)
+        clipboard.writeString(content)
     }
 
     func reconnectAPI() {

@@ -7,7 +7,7 @@ struct DNSBuildResult {
 }
 
 /// 在 Geo 绑定之后生成 SingDeck 管理的真实 IP / FakeIP DNS 配置。
-struct DNSConfigurationBuilder {
+struct DNSConfigurationBuilder: DNSBuilding {
     static let localServerTag = "singdeck-dns-local"
     static let domesticServerTag = "singdeck-dns-cn"
     static let foreignServerTag = "singdeck-dns-foreign"

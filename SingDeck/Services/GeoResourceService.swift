@@ -2,21 +2,20 @@ import CryptoKit
 import Foundation
 
 actor GeoResourceService: GeoResourceProviding {
-    private let fileStorage: FileStorage
-    private let manifestStore: GeoResourceManifestStore
-    private let downloader: GeoResourceDownloader
+    private let fileStorage: any FileStoring
+    private let manifestStore: any GeoManifestStoring
+    private let downloader: any GeoResourceDownloading
     private let fileManager = FileManager.default
 
     init(
-        fileStorage: FileStorage,
+        fileStorage: any FileStoring,
         bundle: Bundle = .main,
-        downloader: GeoResourceDownloader = GeoResourceDownloader()
+        manifestStore: (any GeoManifestStoring)? = nil,
+        downloader: any GeoResourceDownloading = GeoResourceDownloader()
     ) {
         self.fileStorage = fileStorage
-        self.manifestStore = GeoResourceManifestStore(
-            fileStorage: fileStorage,
-            bundle: bundle
-        )
+        self.manifestStore = manifestStore
+            ?? GeoResourceManifestStore(fileStorage: fileStorage, bundle: bundle)
         self.downloader = downloader
     }
 

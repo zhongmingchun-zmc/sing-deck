@@ -8,7 +8,7 @@ struct GeoBindingResult {
 }
 
 /// 把配置中受管的远程 rule-set 绑定到 SingDeck 安装目录下的本地 `.srs` 文件。
-struct GeoResourceBinder {
+struct GeoResourceBinder: GeoBinding {
     private struct ManagedRuleSet {
         let tag: String
         let fileName: String

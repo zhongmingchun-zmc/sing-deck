@@ -1,10 +1,10 @@
 import Foundation
 
-struct GeoResourceManifestStore {
-    private let fileStorage: FileStorage
+struct GeoResourceManifestStore: GeoManifestStoring {
+    private let fileStorage: any FileStoring
     private let bundle: Bundle
 
-    init(fileStorage: FileStorage, bundle: Bundle = .main) {
+    init(fileStorage: any FileStoring, bundle: Bundle = .main) {
         self.fileStorage = fileStorage
         self.bundle = bundle
     }

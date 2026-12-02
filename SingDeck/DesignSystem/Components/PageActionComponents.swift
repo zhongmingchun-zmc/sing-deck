@@ -377,7 +377,7 @@ struct ManagedResourceCard: View {
     }
 
     private var subtitleRow: some View {
-        HStack(alignment: .bottom, spacing: 6) {
+        HStack(alignment: .center, spacing: 6) {
             Text(subtitle)
                 .font(.appMetadata)
                 .foregroundStyle(subtitleColor)

@@ -33,7 +33,7 @@ final class RuntimeCatalogLoader {
     private let profileService: any ProfileManaging
     private let overridesService: OverridesService
     private let runtimeConfigurationResolver: RuntimeConfigurationResolver
-    private let inspector: SingBoxRuntimeProxyCatalogInspector
+    private let inspector: any RuntimeProxyCatalogInspecting
     private let dnsSettingsProvider: DNSOverrideSettingsProvider
     private let geoManifestURL: URL
 
@@ -46,7 +46,7 @@ final class RuntimeCatalogLoader {
         profileService: any ProfileManaging,
         overridesService: OverridesService,
         runtimeConfigurationResolver: RuntimeConfigurationResolver,
-        inspector: SingBoxRuntimeProxyCatalogInspector = SingBoxRuntimeProxyCatalogInspector(),
+        inspector: any RuntimeProxyCatalogInspecting = SingBoxRuntimeProxyCatalogInspector(),
         dnsSettingsProvider: @escaping DNSOverrideSettingsProvider,
         geoManifestURL: URL
     ) {

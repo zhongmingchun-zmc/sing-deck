@@ -5,7 +5,7 @@ enum GeoResourceFetchResult: Sendable {
     case downloaded(data: Data, etag: String?, lastModified: String?)
 }
 
-final class GeoResourceDownloader: @unchecked Sendable {
+final class GeoResourceDownloader: GeoResourceDownloading, @unchecked Sendable {
     static let maximumResourceSize: Int64 = 8 * 1024 * 1024
 
     private let session: URLSession

@@ -38,7 +38,7 @@ final class ProfileService: ObservableObject, ProfileManaging {
     @Published private(set) var lastErrorMessage: String?
 
     private var indexWriteBlocked = false
-    private let fileStorage: FileStorage
+    private let fileStorage: any FileStoring
     private let singBoxManager: any SingBoxManaging
     private let systemProxyCoordinator: (any SystemProxyCoordinating)?
 
@@ -75,7 +75,7 @@ final class ProfileService: ObservableObject, ProfileManaging {
     }
 
     init(
-        fileStorage: FileStorage,
+        fileStorage: any FileStoring,
         singBoxManager: any SingBoxManaging,
         systemProxyCoordinator: (any SystemProxyCoordinating)? = nil
     ) {

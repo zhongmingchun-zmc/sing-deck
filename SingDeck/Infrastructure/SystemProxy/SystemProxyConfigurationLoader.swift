@@ -1,7 +1,7 @@
 import Foundation
 
 /// 从 sing-box JSON 配置中解析可供 macOS 系统代理使用的本地入站。
-struct SystemProxyConfigurationLoader: Sendable {
+struct SystemProxyConfigurationLoader: SystemProxyConfigurationLoading {
     func load(from configURL: URL) throws -> SystemProxyEndpoint {
         let data: Data
         do {

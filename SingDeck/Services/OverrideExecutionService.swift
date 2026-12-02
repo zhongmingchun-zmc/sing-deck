@@ -2,7 +2,7 @@ import Foundation
 import JavaScriptCore
 
 /// 使用系统 JavaScriptCore 执行用户覆写脚本，不向脚本暴露文件、网络或应用对象。
-struct OverrideExecutionService: Sendable {
+struct OverrideExecutionService: OverrideExecuting {
     private static let maximumScriptBytes = 8 * 1_024 * 1_024
     private static let maximumConfigBytes = 64 * 1_024 * 1_024
 

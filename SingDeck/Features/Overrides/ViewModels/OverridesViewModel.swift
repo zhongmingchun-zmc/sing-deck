@@ -1,7 +1,5 @@
-import AppKit
 import Combine
 import Foundation
-import UniformTypeIdentifiers
 
 /// 覆写页视图模型：负责导入、来源刷新、排序、测试、备份与删除。
 @MainActor
@@ -23,16 +21,22 @@ final class OverridesViewModel: ObservableObject {
     private let overridesService: OverridesService
     private let profileService: ProfileService
     private let runtimeConfigurationService: RuntimeConfigurationService
+    private let filePicker: any ImportFilePicking
+    private let fileRevealer: any FileRevealing
     private var cancellables: Set<AnyCancellable> = []
 
     init(
         overridesService: OverridesService,
         profileService: ProfileService,
-        runtimeConfigurationService: RuntimeConfigurationService
+        runtimeConfigurationService: RuntimeConfigurationService,
+        filePicker: any ImportFilePicking,
+        fileRevealer: any FileRevealing
     ) {
         self.overridesService = overridesService
         self.profileService = profileService
         self.runtimeConfigurationService = runtimeConfigurationService
+        self.filePicker = filePicker
+        self.fileRevealer = fileRevealer
         self.scripts = overridesService.scripts
         self.backups = overridesService.backups
         bindService()
@@ -48,25 +52,7 @@ final class OverridesViewModel: ObservableObject {
 
     func presentImportPanel() {
         guard !isBusy else { return }
-
-        let panel = NSOpenPanel()
-        panel.title = "导入覆写脚本"
-        panel.message = "脚本需定义 main(config) 或导出函数，原始配置会作为参数传入。"
-        var allowedTypes: [UTType] = [.plainText]
-        if let javascript = UTType(filenameExtension: "js") {
-            allowedTypes.append(javascript)
-        }
-        if let javascript = UTType(filenameExtension: "javascript") {
-            allowedTypes.append(javascript)
-        }
-        panel.allowedContentTypes = allowedTypes
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        panel.canChooseFiles = true
-
-        guard panel.runModal() == .OK, let selectedURL = panel.url else {
-            return
-        }
+        guard let selectedURL = filePicker.pickFile(kind: .overrideScript) else { return }
         importLocalScript(from: selectedURL)
     }
 
@@ -293,14 +279,14 @@ final class OverridesViewModel: ObservableObject {
     func revealScriptInFinder(_ script: OverrideScript) {
         let url = overridesService.scriptFileURL(for: script)
         if FileManager.default.fileExists(atPath: url.path) {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
+            fileRevealer.revealInFinder(url)
         } else {
-            NSWorkspace.shared.open(overridesService.overridesDirectoryURL)
+            fileRevealer.open(overridesService.overridesDirectoryURL)
         }
     }
 
     func openBackupsDirectory() {
-        NSWorkspace.shared.open(overridesService.backupsDirectoryURL)
+        fileRevealer.open(overridesService.backupsDirectoryURL)
     }
 
     func usageCount(for script: OverrideScript) -> Int {

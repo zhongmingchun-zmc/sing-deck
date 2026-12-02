@@ -57,7 +57,7 @@ struct ConfigurationFileSnapshot: Sendable {
 }
 
 /// 从当前实际运行的配置中读取代理组声明顺序，供 Clash API 数据重新排列。
-struct SingBoxProxyGroupOrderInspector: Sendable {
+struct SingBoxProxyGroupOrderInspector: ProxyGroupOrderInspecting {
     private static let groupTypes: Set<String> = [
         "selector",
         "urltest",
@@ -111,7 +111,7 @@ enum RuntimeProxyCatalogError: LocalizedError {
 }
 
 /// 从最终交给内核的配置中解析代理组与节点，不依赖 Clash API 的组列表。
-struct SingBoxRuntimeProxyCatalogInspector: Sendable {
+struct SingBoxRuntimeProxyCatalogInspector: RuntimeProxyCatalogInspecting {
     private static let groupTypes: Set<String> = [
         "selector",
         "urltest",

@@ -90,6 +90,22 @@
 		D0B002000000000000000009 /* OverrideComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000009 /* OverrideComponents.swift */; };
 		D0B00200000000000000000A /* PageActionComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00100000000000000000A /* PageActionComponents.swift */; };
 		D0B00200000000000000000B /* JSONPreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00100000000000000000B /* JSONPreviewSheet.swift */; };
+		D0C202000000000000000001 /* FileStoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C101000000000000000001 /* FileStoring.swift */; };
+		D0C202000000000000000002 /* OverrideExecuting.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C101000000000000000002 /* OverrideExecuting.swift */; };
+		D0C202000000000000000003 /* ClashAPIConfigurationLoading.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C101000000000000000003 /* ClashAPIConfigurationLoading.swift */; };
+		D0C202000000000000000004 /* SystemProxyConfigurationLoading.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C101000000000000000004 /* SystemProxyConfigurationLoading.swift */; };
+		D0C202000000000000000005 /* ClipboardWriting.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C101000000000000000005 /* ClipboardWriting.swift */; };
+		D0C202000000000000000006 /* ImportFilePicking.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C101000000000000000006 /* ImportFilePicking.swift */; };
+		D0C202000000000000000007 /* FileRevealing.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C101000000000000000007 /* FileRevealing.swift */; };
+		D0C202000000000000000008 /* GeoBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C102000000000000000001 /* GeoBinding.swift */; };
+		D0C202000000000000000009 /* DNSBuilding.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C102000000000000000002 /* DNSBuilding.swift */; };
+		D0C20200000000000000000A /* GeoManifestStoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C102000000000000000003 /* GeoManifestStoring.swift */; };
+		D0C20200000000000000000B /* GeoResourceDownloading.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C102000000000000000004 /* GeoResourceDownloading.swift */; };
+		D0C20200000000000000000C /* ProxyGroupOrderInspecting.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C102000000000000000005 /* ProxyGroupOrderInspecting.swift */; };
+		D0C20200000000000000000D /* RuntimeProxyCatalogInspecting.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C102000000000000000006 /* RuntimeProxyCatalogInspecting.swift */; };
+		D0C203000000000000000001 /* SystemClipboardWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C103000000000000000001 /* SystemClipboardWriter.swift */; };
+		D0C203000000000000000002 /* AppKitImportFilePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C103000000000000000002 /* AppKitImportFilePicker.swift */; };
+		D0C203000000000000000003 /* WorkspaceFileRevealer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C103000000000000000003 /* WorkspaceFileRevealer.swift */; };
 			D0E0C2A00000000000000001 /* ClashYAML.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E0C1A00000000000000001 /* ClashYAML.swift */; };
 			D0E0C2A00000000000000002 /* ClashSubscriptionConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E0C1A00000000000000002 /* ClashSubscriptionConverter.swift */; };
 		D0D002000000000000000001 /* GeoResource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D001000000000000000001 /* GeoResource.swift */; };
@@ -223,6 +239,22 @@
 		D0B001000000000000000009 /* OverrideComponents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideComponents.swift"; sourceTree = "<group>"; };
 		D0B00100000000000000000A /* PageActionComponents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "PageActionComponents.swift"; sourceTree = "<group>"; };
 		D0B00100000000000000000B /* JSONPreviewSheet.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "JSONPreviewSheet.swift"; sourceTree = "<group>"; };
+		D0C101000000000000000001 /* FileStoring.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FileStoring.swift; sourceTree = "<group>"; };
+		D0C101000000000000000002 /* OverrideExecuting.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OverrideExecuting.swift; sourceTree = "<group>"; };
+		D0C101000000000000000003 /* ClashAPIConfigurationLoading.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ClashAPIConfigurationLoading.swift; sourceTree = "<group>"; };
+		D0C101000000000000000004 /* SystemProxyConfigurationLoading.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SystemProxyConfigurationLoading.swift; sourceTree = "<group>"; };
+		D0C101000000000000000005 /* ClipboardWriting.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ClipboardWriting.swift; sourceTree = "<group>"; };
+		D0C101000000000000000006 /* ImportFilePicking.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ImportFilePicking.swift; sourceTree = "<group>"; };
+		D0C101000000000000000007 /* FileRevealing.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FileRevealing.swift; sourceTree = "<group>"; };
+		D0C102000000000000000001 /* GeoBinding.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GeoBinding.swift; sourceTree = "<group>"; };
+		D0C102000000000000000002 /* DNSBuilding.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DNSBuilding.swift; sourceTree = "<group>"; };
+		D0C102000000000000000003 /* GeoManifestStoring.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GeoManifestStoring.swift; sourceTree = "<group>"; };
+		D0C102000000000000000004 /* GeoResourceDownloading.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GeoResourceDownloading.swift; sourceTree = "<group>"; };
+		D0C102000000000000000005 /* ProxyGroupOrderInspecting.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProxyGroupOrderInspecting.swift; sourceTree = "<group>"; };
+		D0C102000000000000000006 /* RuntimeProxyCatalogInspecting.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RuntimeProxyCatalogInspecting.swift; sourceTree = "<group>"; };
+		D0C103000000000000000001 /* SystemClipboardWriter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SystemClipboardWriter.swift; sourceTree = "<group>"; };
+		D0C103000000000000000002 /* AppKitImportFilePicker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppKitImportFilePicker.swift; sourceTree = "<group>"; };
+		D0C103000000000000000003 /* WorkspaceFileRevealer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WorkspaceFileRevealer.swift; sourceTree = "<group>"; };
 		D0E0C1A00000000000000001 /* ClashYAML.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashYAML.swift"; sourceTree = "<group>"; };
 		D0E0C1A00000000000000002 /* ClashSubscriptionConverter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ClashSubscriptionConverter.swift"; sourceTree = "<group>"; };
 		D0D001000000000000000001 /* GeoResource.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GeoResource.swift"; sourceTree = "<group>"; };
@@ -553,6 +585,13 @@
 				E7BB705429250C52C92DDF65 /* ClashAPIClientProtocol.swift */,
 				D0F301000000000000000007 /* SystemProxyCoordinating.swift */,
 				D0D001000000000000000005 /* GeoResourceProviding.swift */,
+				D0C101000000000000000001 /* FileStoring.swift */,
+				D0C101000000000000000002 /* OverrideExecuting.swift */,
+				D0C101000000000000000003 /* ClashAPIConfigurationLoading.swift */,
+				D0C101000000000000000004 /* SystemProxyConfigurationLoading.swift */,
+				D0C101000000000000000005 /* ClipboardWriting.swift */,
+				D0C101000000000000000006 /* ImportFilePicking.swift */,
+				D0C101000000000000000007 /* FileRevealing.swift */,
 			);
 			path = "Protocols";
 			sourceTree = "<group>";
@@ -647,6 +686,8 @@
 				8FCD9ADB06DA8985305A491C /* SingBoxManager.swift */,
 				D0C001000000000000000001 /* SingBoxResidualProcessDetector.swift */,
 				D0A002000000000000000007 /* SingBoxConfigurationInspector.swift */,
+				D0C102000000000000000005 /* ProxyGroupOrderInspecting.swift */,
+				D0C102000000000000000006 /* RuntimeProxyCatalogInspecting.swift */,
 			);
 			path = "SingBox";
 			sourceTree = "<group>";
@@ -742,6 +783,9 @@
 			isa = PBXGroup;
 			children = (
 				D0A002000000000000000006 /* ProcessMemoryReader.swift */,
+				D0C103000000000000000001 /* SystemClipboardWriter.swift */,
+				D0C103000000000000000002 /* AppKitImportFilePicker.swift */,
+				D0C103000000000000000003 /* WorkspaceFileRevealer.swift */,
 			);
 			path = "System";
 			sourceTree = "<group>";
@@ -753,6 +797,8 @@
 				D0D001000000000000000007 /* GeoResourceBinder.swift */,
 				D0D001000000000000000008 /* DNSConfigurationBuilder.swift */,
 				D0D00100000000000000000D /* IPCIDRValidator.swift */,
+				D0C102000000000000000001 /* GeoBinding.swift */,
+				D0C102000000000000000002 /* DNSBuilding.swift */,
 			);
 			path = "Config";
 			sourceTree = "<group>";
@@ -762,6 +808,8 @@
 			children = (
 				D0D001000000000000000009 /* GeoResourceManifestStore.swift */,
 				D0D00100000000000000000A /* GeoResourceDownloader.swift */,
+				D0C102000000000000000003 /* GeoManifestStoring.swift */,
+				D0C102000000000000000004 /* GeoResourceDownloading.swift */,
 			);
 			path = "Geo";
 			sourceTree = "<group>";
@@ -966,6 +1014,22 @@
 				D0B002000000000000000005 /* OverrideExecutionService.swift in Sources */,
 				D0B002000000000000000006 /* RuntimeConfigurationService.swift in Sources */,
 				D0F002000000000000000001 /* RuntimeCatalogLoader.swift in Sources */,
+				D0C202000000000000000001 /* FileStoring.swift in Sources */,
+				D0C202000000000000000002 /* OverrideExecuting.swift in Sources */,
+				D0C202000000000000000003 /* ClashAPIConfigurationLoading.swift in Sources */,
+				D0C202000000000000000004 /* SystemProxyConfigurationLoading.swift in Sources */,
+				D0C202000000000000000005 /* ClipboardWriting.swift in Sources */,
+				D0C202000000000000000006 /* ImportFilePicking.swift in Sources */,
+				D0C202000000000000000007 /* FileRevealing.swift in Sources */,
+				D0C202000000000000000008 /* GeoBinding.swift in Sources */,
+				D0C202000000000000000009 /* DNSBuilding.swift in Sources */,
+				D0C20200000000000000000A /* GeoManifestStoring.swift in Sources */,
+				D0C20200000000000000000B /* GeoResourceDownloading.swift in Sources */,
+				D0C20200000000000000000C /* ProxyGroupOrderInspecting.swift in Sources */,
+				D0C20200000000000000000D /* RuntimeProxyCatalogInspecting.swift in Sources */,
+				D0C203000000000000000001 /* SystemClipboardWriter.swift in Sources */,
+				D0C203000000000000000002 /* AppKitImportFilePicker.swift in Sources */,
+				D0C203000000000000000003 /* WorkspaceFileRevealer.swift in Sources */,
 				D0B002000000000000000007 /* OverridesViewModel.swift in Sources */,
 				D0B002000000000000000008 /* OverridesView.swift in Sources */,
 				D0B002000000000000000009 /* OverrideComponents.swift in Sources */,
@@ -1036,6 +1100,19 @@
 				D0B002000000000000000005 /* OverrideExecutionService.swift in Sources */,
 				D0B002000000000000000006 /* RuntimeConfigurationService.swift in Sources */,
 				D0F002000000000000000001 /* RuntimeCatalogLoader.swift in Sources */,
+				D0C202000000000000000001 /* FileStoring.swift in Sources */,
+				D0C202000000000000000002 /* OverrideExecuting.swift in Sources */,
+				D0C202000000000000000003 /* ClashAPIConfigurationLoading.swift in Sources */,
+				D0C202000000000000000004 /* SystemProxyConfigurationLoading.swift in Sources */,
+				D0C202000000000000000005 /* ClipboardWriting.swift in Sources */,
+				D0C202000000000000000006 /* ImportFilePicking.swift in Sources */,
+				D0C202000000000000000007 /* FileRevealing.swift in Sources */,
+				D0C202000000000000000008 /* GeoBinding.swift in Sources */,
+				D0C202000000000000000009 /* DNSBuilding.swift in Sources */,
+				D0C20200000000000000000A /* GeoManifestStoring.swift in Sources */,
+				D0C20200000000000000000B /* GeoResourceDownloading.swift in Sources */,
+				D0C20200000000000000000C /* ProxyGroupOrderInspecting.swift in Sources */,
+				D0C20200000000000000000D /* RuntimeProxyCatalogInspecting.swift in Sources */,
 				D0E0C2A00000000000000001 /* ClashYAML.swift in Sources */,
 				D0E0C2A00000000000000002 /* ClashSubscriptionConverter.swift in Sources */,
 				D0D002000000000000000001 /* GeoResource.swift in Sources */,

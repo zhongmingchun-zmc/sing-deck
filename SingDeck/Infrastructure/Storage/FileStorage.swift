@@ -1,7 +1,7 @@
 import Foundation
 
 /// 管理 SingDeck 在 `~/Library/Application Support/SingDeck/` 下的目录与文件访问。
-final class FileStorage: Sendable {
+final class FileStorage: FileStoring {
     let rootDirectoryURL: URL
 
     var coreDirectoryURL: URL {

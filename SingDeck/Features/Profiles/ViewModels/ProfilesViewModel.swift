@@ -1,7 +1,5 @@
-import AppKit
 import Combine
 import Foundation
-import UniformTypeIdentifiers
 
 /// 配置管理页视图模型：负责导入、刷新、切换、校验、排序、删除与备份。
 @MainActor
@@ -48,18 +46,24 @@ final class ProfilesViewModel: ObservableObject {
     private let proxyService: ProxyService
     private let overridesService: OverridesService
     private let runtimeConfigurationService: RuntimeConfigurationService
+    private let filePicker: any ImportFilePicking
+    private let fileRevealer: any FileRevealing
     private var cancellables: Set<AnyCancellable> = []
 
     init(
         profileService: ProfileService,
         proxyService: ProxyService,
         overridesService: OverridesService,
-        runtimeConfigurationService: RuntimeConfigurationService
+        runtimeConfigurationService: RuntimeConfigurationService,
+        filePicker: any ImportFilePicking,
+        fileRevealer: any FileRevealing
     ) {
         self.profileService = profileService
         self.proxyService = proxyService
         self.overridesService = overridesService
         self.runtimeConfigurationService = runtimeConfigurationService
+        self.filePicker = filePicker
+        self.fileRevealer = fileRevealer
         self.profiles = profileService.profiles
         self.activeProfileID = profileService.activeProfileID
         self.backups = profileService.backups
@@ -102,25 +106,7 @@ final class ProfilesViewModel: ObservableObject {
 
     func presentImportPanel() {
         guard !isBusy else { return }
-
-        let panel = NSOpenPanel()
-        panel.title = "导入 sing-box 配置"
-        panel.message = "导入时会校验 JSON 格式与 sing-box 配置有效性，不会修改原文件。"
-        var allowedTypes: [UTType] = [.json, .plainText]
-        if let yaml = UTType(filenameExtension: "yaml") {
-            allowedTypes.append(yaml)
-        }
-        if let yml = UTType(filenameExtension: "yml") {
-            allowedTypes.append(yml)
-        }
-        panel.allowedContentTypes = allowedTypes
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        panel.canChooseFiles = true
-
-        guard panel.runModal() == .OK, let selectedURL = panel.url else {
-            return
-        }
+        guard let selectedURL = filePicker.pickFile(kind: .profile) else { return }
         importProfile(
             from: .file(selectedURL),
             conflictResolution: .askConfirmation
@@ -439,14 +425,14 @@ final class ProfilesViewModel: ObservableObject {
     func revealProfileInFinder(_ profile: ConfigProfile) {
         let url = profileService.profileFileURL(for: profile)
         if FileManager.default.fileExists(atPath: url.path) {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
+            fileRevealer.revealInFinder(url)
         } else {
-            NSWorkspace.shared.open(profileService.profilesDirectoryURL)
+            fileRevealer.open(profileService.profilesDirectoryURL)
         }
     }
 
     func openBackupsDirectory() {
-        NSWorkspace.shared.open(profileService.backupsDirectoryURL)
+        fileRevealer.open(profileService.backupsDirectoryURL)
     }
 
     func formattedByteSize(_ bytes: Int64) -> String {

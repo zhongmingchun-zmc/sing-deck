@@ -2,22 +2,22 @@ import Foundation
 
 /// 统一生成「覆写脚本 → Geo 绑定 → DNS 覆写」的运行时配置。
 struct RuntimeConfigurationService: Sendable {
-    private let fileStorage: FileStorage
-    private let executionService: OverrideExecutionService
+    private let fileStorage: any FileStoring
+    private let executionService: any OverrideExecuting
     private let geoResourceProvider: any GeoResourceProviding
     private let dnsSettingsProvider: DNSOverrideSettingsProvider
-    private let geoBinder: GeoResourceBinder
-    private let dnsBuilder: DNSConfigurationBuilder
+    private let geoBinder: any GeoBinding
+    private let dnsBuilder: any DNSBuilding
 
     init(
-        fileStorage: FileStorage,
-        executionService: OverrideExecutionService = OverrideExecutionService(),
+        fileStorage: any FileStoring,
+        executionService: any OverrideExecuting = OverrideExecutionService(),
         geoResourceProvider: (any GeoResourceProviding)? = nil,
         dnsSettingsProvider: @escaping DNSOverrideSettingsProvider = {
             try DNSOverrideSettingsStore().load()
         },
-        geoBinder: GeoResourceBinder = GeoResourceBinder(),
-        dnsBuilder: DNSConfigurationBuilder = DNSConfigurationBuilder()
+        geoBinder: any GeoBinding = GeoResourceBinder(),
+        dnsBuilder: any DNSBuilding = DNSConfigurationBuilder()
     ) {
         self.fileStorage = fileStorage
         self.executionService = executionService
@@ -271,13 +271,13 @@ struct RuntimeConfigurationService: Sendable {
 /// 统一解析「当前选中配置 + 关联覆写脚本」，供内核启动与代理页共用。
 @MainActor
 final class RuntimeConfigurationResolver {
-    private let fileStorage: FileStorage
+    private let fileStorage: any FileStoring
     private let profileService: any ProfileManaging
     private let overridesService: OverridesService
     private let runtimeConfigurationService: RuntimeConfigurationService
 
     init(
-        fileStorage: FileStorage,
+        fileStorage: any FileStoring,
         profileService: any ProfileManaging,
         overridesService: OverridesService,
         runtimeConfigurationService: RuntimeConfigurationService

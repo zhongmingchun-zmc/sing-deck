@@ -1,4 +1,3 @@
-import AppKit
 import Combine
 import Foundation
 
@@ -129,6 +128,7 @@ final class SettingsViewModel: ObservableObject {
     private let runtimeConfigurationResolver: RuntimeConfigurationResolver
     private let proxyService: ProxyService
     private let profileService: ProfileService
+    private let fileRevealer: any FileRevealing
     private var savedDNSSettings: DNSOverrideSettings
     private var cancellables: Set<AnyCancellable> = []
     private var didLoad = false
@@ -139,7 +139,8 @@ final class SettingsViewModel: ObservableObject {
         dnsSettingsStore: DNSOverrideSettingsStore,
         runtimeConfigurationResolver: RuntimeConfigurationResolver,
         proxyService: ProxyService,
-        profileService: ProfileService
+        profileService: ProfileService,
+        fileRevealer: any FileRevealing
     ) {
         self.fileStorage = fileStorage
         self.geoResourceService = geoResourceService
@@ -147,6 +148,7 @@ final class SettingsViewModel: ObservableObject {
         self.runtimeConfigurationResolver = runtimeConfigurationResolver
         self.proxyService = proxyService
         self.profileService = profileService
+        self.fileRevealer = fileRevealer
         self.processState = proxyService.processState
 
         let loadedSettings: DNSOverrideSettings
@@ -275,14 +277,14 @@ final class SettingsViewModel: ObservableObject {
         let directory = fileStorage.geoDirectoryURL
         do {
             try fileStorage.ensureDirectoriesExist()
-            NSWorkspace.shared.open(directory)
+            fileRevealer.open(directory)
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
     func revealGeoResource(_ snapshot: GeoResourceSnapshot) {
-        NSWorkspace.shared.activateFileViewerSelecting([snapshot.fileURL])
+        fileRevealer.revealInFinder(snapshot.fileURL)
     }
 
     func previewDNS() {

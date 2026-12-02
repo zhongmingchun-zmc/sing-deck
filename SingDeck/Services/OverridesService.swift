@@ -22,8 +22,8 @@ final class OverridesService: ObservableObject {
     /// 脚本被删除后通知配置服务清理失效关联。
     var onScriptDeleted: ((UUID) -> Void)?
 
-    private let fileStorage: FileStorage
-    private let executionService: OverrideExecutionService
+    private let fileStorage: any FileStoring
+    private let executionService: any OverrideExecuting
 
     private static let backupTimestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -41,8 +41,8 @@ final class OverridesService: ObservableObject {
     }
 
     init(
-        fileStorage: FileStorage,
-        executionService: OverrideExecutionService = OverrideExecutionService()
+        fileStorage: any FileStoring,
+        executionService: any OverrideExecuting = OverrideExecutionService()
     ) {
         self.fileStorage = fileStorage
         self.executionService = executionService
