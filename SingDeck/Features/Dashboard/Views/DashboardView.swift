@@ -6,6 +6,7 @@ struct DashboardView: View {
     var onNavigate: (AppSection) -> Void = { _ in }
 
     @State private var isShowingLogs = false
+    private let kernelStatusButtonSize: CGFloat = 44
 
     var body: some View {
         WorkspacePage(title: "仪表盘", trailing: { validationButton }) {
@@ -75,15 +76,21 @@ struct DashboardView: View {
                         )
                 }
             }
-            .frame(width: 44, height: 44)
+            .frame(
+                width: kernelStatusButtonSize,
+                height: kernelStatusButtonSize
+            )
             .animation(
                 .easeInOut(duration: 0.22),
                 value: viewModel.isKernelFileHealthy
             )
+            .pageHoverTooltip(
+                kernelStatusHoverText,
+                fixedAnchor: kernelStatusTooltipAnchor
+            )
         }
         .buttonStyle(.plain)
         .disabled(!viewModel.canOperateKernelStatus)
-        .pageHoverTooltip(kernelStatusHoverText)
         .accessibilityLabel(
             viewModel.isKernelFileHealthy
                 ? "内核文件正常，点击重启内核"
@@ -116,6 +123,18 @@ struct DashboardView: View {
         viewModel.isKernelFileHealthy
             ? "点击重启内核"
             : "内核已损坏, 点击重新检测"
+    }
+
+    private var kernelStatusTooltipAnchor: PageHoverTooltipAnchor? {
+        let headerToButtonGap = max(
+            0,
+            (WorkspaceMetrics.headerHeight - kernelStatusButtonSize) / 2
+        )
+        return PageHoverTooltipAnchor(
+            trailingInsetFromContent: WorkspaceMetrics.horizontalPadding,
+            centerInsetFromContentTop:
+                WorkspaceMetrics.headerHeight - headerToButtonGap / 2
+        )
     }
 
     private func dashboardGrid(_ layout: DashboardLayout) -> some View {

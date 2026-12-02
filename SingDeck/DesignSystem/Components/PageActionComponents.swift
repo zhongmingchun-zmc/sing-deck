@@ -495,6 +495,56 @@ private final class CardHoverTooltipController: ObservableObject {
         panel.orderFrontRegardless()
     }
 
+    func showFixedInWindow(
+        text: String,
+        anchor: PageHoverTooltipAnchor
+    ) {
+        guard let window = NSApp.keyWindow ?? NSApp.mainWindow,
+              let windowContentView = window.contentView else {
+            return
+        }
+        let panel = panel ?? makePanel()
+        let contentView = NSHostingView(
+            rootView: CardHoverTooltipView(text: text)
+        )
+        panel.contentView = contentView
+        contentView.layoutSubtreeIfNeeded()
+
+        let size = contentView.fittingSize
+        let screenFrame = NSScreen.screens.first {
+            NSMouseInRect(NSEvent.mouseLocation, $0.frame, false)
+        }?.visibleFrame ?? NSScreen.main?.visibleFrame
+        let contentFrame = window.convertToScreen(
+            windowContentView.convert(windowContentView.bounds, to: nil)
+        )
+
+        var origin = NSPoint(
+            x: contentFrame.maxX
+                - anchor.trailingInsetFromContent
+                - size.width,
+            y: contentFrame.maxY
+                - anchor.centerInsetFromContentTop
+                - size.height / 2
+        )
+
+        if let screenFrame {
+            origin.x = min(
+                max(origin.x, screenFrame.minX + 4),
+                screenFrame.maxX - size.width - 4
+            )
+            origin.y = min(
+                max(origin.y, screenFrame.minY + 4),
+                screenFrame.maxY - size.height - 4
+            )
+        }
+
+        panel.setFrame(
+            NSRect(origin: origin, size: size),
+            display: true
+        )
+        panel.orderFrontRegardless()
+    }
+
     func hide() {
         panel?.orderOut(nil)
     }
@@ -551,38 +601,33 @@ private struct CardHoverTooltipView: View {
     }
 }
 
+struct PageHoverTooltipAnchor: Equatable {
+    let trailingInsetFromContent: CGFloat
+    let centerInsetFromContentTop: CGFloat
+}
+
 struct PageHoverTooltipModifier: ViewModifier {
     let text: String
+    let fixedAnchor: PageHoverTooltipAnchor?
 
     @StateObject private var hoverTooltipController = CardHoverTooltipController()
     @State private var isHovering = false
-    @State private var hoverLocation: CGPoint = .zero
-    @State private var contentSize: CGSize = .zero
 
     func body(content: Content) -> some View {
         content
             .background {
-                GeometryReader { proxy in
-                    Color.clear.preference(
-                        key: PageHoverTooltipSizeKey.self,
-                        value: proxy.size
-                    )
+                PageHoverTrackingView { hovering in
+                    isHovering = hovering
+                    if hovering {
+                        showTooltip()
+                    } else {
+                        hoverTooltipController.hide()
+                    }
                 }
             }
-            .onPreferenceChange(PageHoverTooltipSizeKey.self) { size in
-                contentSize = size
-            }
-            .onContinuousHover(coordinateSpace: .local) { phase in
-                switch phase {
-                case .active(let location):
-                    hoverLocation = location
-                    if !isHovering {
-                        isHovering = true
-                        showTooltip()
-                    }
-                case .ended:
-                    isHovering = false
-                    hoverTooltipController.hide()
+            .onChange(of: fixedAnchor) { _ in
+                if isHovering {
+                    showTooltip()
                 }
             }
             .onChange(of: text) { _ in
@@ -597,28 +642,87 @@ struct PageHoverTooltipModifier: ViewModifier {
     }
 
     private func showTooltip() {
-        guard contentSize.width > 0, contentSize.height > 0 else {
+        guard let fixedAnchor else {
             return
         }
-        hoverTooltipController.show(
+        hoverTooltipController.showFixedInWindow(
             text: text,
-            hoverLocation: hoverLocation,
-            cardSize: contentSize
+            anchor: fixedAnchor
         )
     }
 }
 
-private struct PageHoverTooltipSizeKey: PreferenceKey {
-    static var defaultValue: CGSize = .zero
+private struct PageHoverTrackingView: NSViewRepresentable {
+    let onHover: (Bool) -> Void
 
-    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
-        value = nextValue()
+    func makeNSView(context: Context) -> PageHoverTrackingNSView {
+        let view = PageHoverTrackingNSView()
+        view.onHover = onHover
+        return view
+    }
+
+    func updateNSView(
+        _ nsView: PageHoverTrackingNSView,
+        context: Context
+    ) {
+        nsView.onHover = onHover
+    }
+}
+
+private final class PageHoverTrackingNSView: NSView {
+    var onHover: ((Bool) -> Void)?
+
+    private var trackingArea: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        if let trackingArea {
+            removeTrackingArea(trackingArea)
+        }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [
+                .mouseEnteredAndExited,
+                .activeInActiveApp,
+                .inVisibleRect
+            ],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        trackingArea = area
+        super.updateTrackingAreas()
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        onHover?(true)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        onHover?(false)
+    }
+
+    deinit {
+        if let trackingArea {
+            removeTrackingArea(trackingArea)
+        }
     }
 }
 
 extension View {
-    func pageHoverTooltip(_ text: String) -> some View {
-        modifier(PageHoverTooltipModifier(text: text))
+    func pageHoverTooltip(
+        _ text: String,
+        fixedAnchor: PageHoverTooltipAnchor? = nil
+    ) -> some View {
+        modifier(
+            PageHoverTooltipModifier(
+                text: text,
+                fixedAnchor: fixedAnchor
+            )
+        )
     }
 }
 
