@@ -26,7 +26,12 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
     @Published var activeConfigURL: URL
     @Published var effectiveConfigURL: URL
     @Published var runtimeConfigURL: URL?
-    @Published var logs: [SingBoxLogEntry] = []
+    var logs: [SingBoxLogEntry] = [] {
+        didSet {
+            logUpdatesSubject.send(logs)
+        }
+    }
+    private let logUpdatesSubject = PassthroughSubject<[SingBoxLogEntry], Never>()
     var logStorageErrorMessage: String?
     @Published var lastCheckResult: SingBoxCheckResult?
 
@@ -72,6 +77,10 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
 
     var runtimeConfigURLPublisher: AnyPublisher<URL?, Never> {
         $runtimeConfigURL.eraseToAnyPublisher()
+    }
+
+    var logUpdatesPublisher: AnyPublisher<[SingBoxLogEntry], Never> {
+        logUpdatesSubject.eraseToAnyPublisher()
     }
 
     var objectWillChangePublisher: AnyPublisher<Void, Never> {
@@ -130,6 +139,10 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
         logs = []
     }
 
+    func emitLog(_ entry: SingBoxLogEntry) {
+        logs.append(entry)
+    }
+
     func terminateSynchronouslyIfNeeded() {
         terminateCount += 1
         state = .stopped
@@ -175,6 +188,7 @@ final class FakeSystemProxyClient: SystemProxyClientProtocol, @unchecked Sendabl
     private var shouldFailApply = false
     private var appliedEndpointList: [SystemProxyEndpoint] = []
     private var restoredStateBatches: [[SystemProxyServiceState]] = []
+    private var networkServicesCallCount = 0
 
     init(services: [SystemProxyServiceState]) {
         states = Dictionary(uniqueKeysWithValues: services.map { ($0.serviceName, $0) })
@@ -196,8 +210,14 @@ final class FakeSystemProxyClient: SystemProxyClientProtocol, @unchecked Sendabl
         set { lock.lock(); defer { lock.unlock() }; shouldFailApply = newValue }
     }
 
+    var networkServicesCalls: Int {
+        lock.lock(); defer { lock.unlock() }
+        return networkServicesCallCount
+    }
+
     func networkServices() async throws -> [SystemProxyNetworkService] {
         lock.lock(); defer { lock.unlock() }
+        networkServicesCallCount += 1
         return serviceList
     }
 

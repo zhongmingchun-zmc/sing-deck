@@ -476,7 +476,7 @@ struct ProxyNodeCard: View {
             trailing: AnyView(
                 ProxyLatencyBadge(viewModel: viewModel, node: node)
             ),
-            trailingReservedWidth: 74,
+            trailingReservedWidth: 68,
             trailingIsInteractive: true,
             accessibilityText: "\(parsedName.title)，\(node.type)",
             onSelect: canSelect ? onSelect : nil
@@ -587,78 +587,28 @@ struct ProxyNodeRowCard: View {
     @ObservedObject var viewModel: ProxiesViewModel
     let node: ProxyNode
     var detail: String
-
-    @State private var isHovering = false
+    var isSelected = false
+    var canSelect = false
+    var onSelect: () -> Void = {}
 
     private var parsedName: ProxyDisplayName.Parsed {
         ProxyDisplayName.parse(node.name)
     }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            HStack(spacing: 11) {
-                Text(parsedName.glyph)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.appSecondaryText)
-                    .frame(
-                        width: ProxyPageStyle.tileSize,
-                        height: ProxyPageStyle.tileSize
-                    )
-                    .appGlassSurface(
-                        cornerRadius: ProxyPageStyle.tileRadius,
-                        isInteractive: false
-                    )
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 7) {
-                        if let emoji = parsedName.emoji {
-                            Text(emoji)
-                                .font(.system(size: 14))
-                        }
-
-                        Text(parsedName.title)
-                            .font(.appBody.weight(.semibold))
-                            .foregroundStyle(Color.appPrimaryText)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-
-                    Text(detail)
-                        .font(.appSecondaryBody)
-                        .foregroundStyle(Color.appSecondaryText)
-                        .lineLimit(1)
-                }
-                .padding(.trailing, 58)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 12)
-            .frame(
-                maxWidth: .infinity,
-                minHeight: ProxyPageStyle.cardHeight,
-                alignment: .leading
-            )
-
-            ProxyLatencyBadge(viewModel: viewModel, node: node)
-                .padding(.trailing, 12)
-                .padding(.bottom, 7)
-        }
+        ManagedResourceCard(
+            title: displayTitle,
+            subtitle: detail,
+            isSelected: isSelected,
+            trailing: AnyView(
+                ProxyLatencyBadge(viewModel: viewModel, node: node)
+            ),
+            trailingReservedWidth: 68,
+            trailingIsInteractive: true,
+            accessibilityText: "\(parsedName.title)，\(detail)",
+            onSelect: canSelect ? onSelect : nil
+        )
         .frame(maxWidth: .infinity)
-        .appGlassSurface(
-            cornerRadius: ProxyPageStyle.cardRadius,
-            tint: isHovering ? Color.appAccent.opacity(0.055) : nil,
-            isInteractive: true
-        )
-        .contentShape(
-            RoundedRectangle(
-                cornerRadius: ProxyPageStyle.cardRadius,
-                style: .continuous
-            )
-        )
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.12)) {
-                isHovering = hovering
-            }
-        }
         .contextMenu {
             Button {
                 viewModel.measure(node: node)
@@ -667,8 +617,18 @@ struct ProxyNodeRowCard: View {
             }
             .disabled(!viewModel.canMeasure(node))
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(parsedName.title)，\(detail)")
+        .accessibilityValue(
+            isSelected
+                ? "已选中"
+                : (canSelect ? "" : "自动选择")
+        )
+    }
+
+    private var displayTitle: String {
+        if let emoji = parsedName.emoji {
+            return "\(emoji) \(parsedName.title)"
+        }
+        return parsedName.title
     }
 }
 

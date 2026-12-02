@@ -178,6 +178,37 @@ final class RuntimeCatalogLoaderTests: XCTestCase {
         XCTAssertEqual(catalogs.0.groups.map(\.name), ["second-group", "first-group"])
         XCTAssertEqual(catalogs.0.groups.first?.groupMembers, ["first"])
     }
+
+    @MainActor
+    func testRuntimeCatalogFingerprintRunsOutsideMainThread() async throws {
+        let probe = MainThreadProbe()
+        let fixture = try CatalogFixture(dnsSettingsProvider: {
+            probe.record(isMainThread: Thread.isMainThread)
+            return .defaults
+        })
+        defer { fixture.files.remove() }
+
+        _ = try await fixture.loader.catalog()
+        XCTAssertFalse(probe.sawMainThread)
+    }
+}
+
+private final class MainThreadProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private var observedMainThread = false
+    private var didObserve = false
+
+    var sawMainThread: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return didObserve && observedMainThread
+    }
+
+    func record(isMainThread: Bool) {
+        lock.lock()
+        observedMainThread = isMainThread
+        didObserve = true
+        lock.unlock()
+    }
 }
 
 @MainActor
@@ -200,7 +231,9 @@ private final class CatalogFixture {
     let dnsURL: URL
     let runtimeURL: URL
 
-    init() throws {
+    init(
+        dnsSettingsProvider overrideProvider: DNSOverrideSettingsProvider? = nil
+    ) throws {
         files = try TemporaryTestStorage()
         let storage = files.storage
         manager = FakeSingBoxManager(storage: storage)
@@ -210,7 +243,7 @@ private final class CatalogFixture {
         dnsURL = storage.rootDirectoryURL.appendingPathComponent("dns-test-settings.json")
         try storage.writeDataAtomically(try JSONEncoder().encode(DNSOverrideSettings.defaults), to: dnsURL)
         let settingsURL = dnsURL
-        let provider: DNSOverrideSettingsProvider = {
+        let provider: DNSOverrideSettingsProvider = overrideProvider ?? {
             try JSONDecoder().decode(DNSOverrideSettings.self, from: Data(contentsOf: settingsURL))
         }
         let resolver = RuntimeConfigurationResolver(

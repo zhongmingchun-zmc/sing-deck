@@ -289,32 +289,49 @@ final class ConnectionsViewModel: ObservableObject {
 
     private func bindService() {
         clashAPIService.$status
-            .sink { [weak self] newStatus in
-                self?.status = newStatus
+            .combineLatest(
+                clashAPIService.$connections,
+                clashAPIService.$totals,
+                clashAPIService.$lastUpdatedAt
+            )
+            .map { _ in () }
+            .receive(on: RunLoop.main)
+            .throttle(
+                for: .milliseconds(250),
+                scheduler: RunLoop.main,
+                latest: true
+            )
+            .sink { [weak self] in
+                self?.syncFromService()
             }
             .store(in: &cancellables)
+    }
 
-        clashAPIService.$connections
-            .sink { [weak self] newConnections in
-                guard let self else { return }
-                self.connections = newConnections
+    private func syncFromService() {
+        let newStatus = clashAPIService.status
+        if status != newStatus {
+            status = newStatus
+        }
+
+        let newConnections = clashAPIService.connections
+        if connections != newConnections {
+            connections = newConnections
+            if !selection.isEmpty {
                 let validIDs = Set(newConnections.map(\.id))
-                self.selection = self.selection.intersection(validIDs)
-                self.pruneSelection()
+                selection = selection.intersection(validIDs)
+                pruneSelection()
             }
-            .store(in: &cancellables)
+        }
 
-        clashAPIService.$totals
-            .sink { [weak self] newTotals in
-                self?.totals = newTotals
-            }
-            .store(in: &cancellables)
+        let newTotals = clashAPIService.totals
+        if totals != newTotals {
+            totals = newTotals
+        }
 
-        clashAPIService.$lastUpdatedAt
-            .sink { [weak self] newDate in
-                self?.lastUpdatedAt = newDate
-            }
-            .store(in: &cancellables)
+        let newDate = clashAPIService.lastUpdatedAt
+        if lastUpdatedAt != newDate {
+            lastUpdatedAt = newDate
+        }
     }
 }
 

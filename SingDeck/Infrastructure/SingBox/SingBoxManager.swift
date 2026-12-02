@@ -12,12 +12,12 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
     @Published private(set) var activeConfigURL: URL
     @Published private(set) var effectiveConfigURL: URL
     @Published private(set) var runtimeConfigURL: URL?
-    @Published private(set) var logs: [SingBoxLogEntry] = []
     @Published private(set) var lastCheckResult: SingBoxCheckResult?
 
     private let fileStorage: FileStorage
     private let configManager: SingBoxConfig
     private let logReader: SingBoxLogReader
+    private let logUpdatesSubject = PassthroughSubject<[SingBoxLogEntry], Never>()
     private let bundle: Bundle
     private let startupGraceIntervalNanoseconds: UInt64
     private let minimumStopDisplayIntervalNanoseconds: UInt64
@@ -39,6 +39,14 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     var logFileURL: URL {
         logReader.logFileURL
+    }
+
+    var logs: [SingBoxLogEntry] {
+        logReader.snapshot()
+    }
+
+    var logUpdatesPublisher: AnyPublisher<[SingBoxLogEntry], Never> {
+        logUpdatesSubject.eraseToAnyPublisher()
     }
 
     var appSupportDirectoryURL: URL {
@@ -376,7 +384,7 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
             onOutput: { [weak self] stream, line in
                 let updatedLogs = reader.append(stream: stream, message: line)
                 Task { @MainActor [weak self] in
-                    self?.logs = updatedLogs
+                    self?.publishLogUpdates(updatedLogs)
                 }
             },
             onExit: { [weak self] exit in
@@ -485,7 +493,7 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     func clearLogs() {
         logReader.clearInMemory()
-        logs = []
+        publishLogUpdates([])
     }
 
     /// 清理上次异常退出后遗留、且确实由 SingDeck 受管路径启动的内核进程。
@@ -572,7 +580,7 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     private func flushLogs() {
         logReader.flushAndClose()
-        logs = logReader.snapshot()
+        publishLogUpdates(logReader.snapshot())
     }
 
     func recordTerminationRecovery(_ message: String) {
@@ -581,7 +589,11 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
     }
 
     private func recordSystemLog(_ message: String) {
-        logs = logReader.append(stream: .system, message: message)
+        publishLogUpdates(logReader.append(stream: .system, message: message))
+    }
+
+    private func publishLogUpdates(_ entries: [SingBoxLogEntry]) {
+        logUpdatesSubject.send(entries)
     }
 
     private func terminationReasonText(_ exit: SingBoxProcessExit) -> String {

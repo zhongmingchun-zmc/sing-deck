@@ -38,6 +38,10 @@ final class ProxyService: ObservableObject {
         manager.logs
     }
 
+    var logUpdatesPublisher: AnyPublisher<[SingBoxLogEntry], Never> {
+        manager.logUpdatesPublisher
+    }
+
     var lastCheckResult: SingBoxCheckResult? {
         manager.lastCheckResult
     }

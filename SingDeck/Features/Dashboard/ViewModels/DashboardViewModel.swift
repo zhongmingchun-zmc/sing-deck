@@ -9,7 +9,6 @@ final class DashboardViewModel: ObservableObject {
     var processState: SingBoxProcessState { proxyService.processState }
     var binaryInfo: SingBoxBinaryInfo { proxyService.binaryInfo }
     var activeConfigURL: URL { proxyService.activeConfigURL }
-    var logs: [SingBoxLogEntry] { proxyService.logs }
     var lastCheckResult: SingBoxCheckResult? { proxyService.lastCheckResult }
     @Published private(set) var isValidating = false
     @Published private(set) var actionErrorMessage: String?
@@ -55,6 +54,7 @@ final class DashboardViewModel: ObservableObject {
     let memoryModel: DashboardMemoryModel
     let runtimeCatalogModel: DashboardRuntimeCatalogModel
     let modeModel: DashboardModeModel
+    let logsModel: DashboardLogsModel
     private let coreStatusModel: CoreStatusModel
     private let proxyService: ProxyService
     private let clashAPIService: ClashAPIService
@@ -70,6 +70,7 @@ final class DashboardViewModel: ObservableObject {
     private static let tunPreferenceDefaultsKey = "SingDeck.Dashboard.TunPreferenceEnabled"
     private var cancellables: Set<AnyCancellable> = []
     private var configurationRefreshGeneration = 0
+    private var lastInvalidationSnapshot: DashboardInvalidationSnapshot?
 
     init(
         proxyService: ProxyService,
@@ -100,6 +101,10 @@ final class DashboardViewModel: ObservableObject {
         self.userDefaults = userDefaults
         self.coreStatusModel = coreStatusModel ?? CoreStatusModel(
             proxyService: proxyService, clashAPIService: clashAPIService
+        )
+        self.logsModel = DashboardLogsModel(
+            proxyService: proxyService,
+            clipboard: clipboard
         )
         self.trafficSampler = DashboardTrafficSampler(
             proxyService: proxyService, clashAPIService: clashAPIService
@@ -549,7 +554,7 @@ final class DashboardViewModel: ObservableObject {
     }
 
     func refreshDashboard() {
-        refreshSupplementalData()
+        refreshSupplementalData(forceSystemProxyRefresh: true)
         Task { [weak self] in
             await self?.runtimeCatalogModel.refresh()
         }
@@ -558,12 +563,16 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
-    func refreshSupplementalData() {
+    func refreshSupplementalData(
+        forceSystemProxyRefresh: Bool = false
+    ) {
         refreshConfigurationFileInfo()
         memoryModel.refresh()
 
         Task {
-            await systemProxyService.refreshStatus()
+            await systemProxyService.refreshStatusIfNeeded(
+                force: forceSystemProxyRefresh
+            )
         }
     }
 
@@ -596,25 +605,9 @@ final class DashboardViewModel: ObservableObject {
         clipboard.writeString(address)
     }
 
-    func clearLogs() {
-        proxyService.clearLogs()
-    }
-
-    func copyLogsToPasteboard() {
-        let formatter = Self.logTimeFormatter
-        let content = logs
-            .map { "[\(formatter.string(from: $0.timestamp))] [\($0.level.tag)] \($0.message)" }
-            .joined(separator: "\n")
-        clipboard.writeString(content)
-    }
-
     func reconnectAPI() {
         actionErrorMessage = nil
         clashAPIService.reconnect()
-    }
-
-    func formattedTimestamp(_ date: Date) -> String {
-        Self.logTimeFormatter.string(from: date)
     }
 
     func formattedBytes(_ bytes: Int64) -> String {
@@ -624,18 +617,76 @@ final class DashboardViewModel: ObservableObject {
     // MARK: - Bindings
 
     private func bindServiceInvalidations() {
-        let publishers = [
+        let publishers: [AnyPublisher<Void, Never>] = [
             proxyService.objectWillChange, clashAPIService.objectWillChange,
             systemProxyService.objectWillChange, diagnosticsService.objectWillChange,
             profileService.objectWillChange, overridesService.objectWillChange,
             trafficSampler.objectWillChange, memoryModel.objectWillChange,
             runtimeCatalogModel.objectWillChange, modeModel.objectWillChange
-        ]
-        for publisher in publishers {
-            publisher
-                .sink { [weak self] in self?.objectWillChange.send() }
-                .store(in: &cancellables)
-        }
+        ].map { $0.eraseToAnyPublisher() }
+
+        Publishers.MergeMany(publishers)
+            .throttle(
+                for: .milliseconds(50),
+                scheduler: RunLoop.main,
+                latest: true
+            )
+            .sink { [weak self] in
+                self?.invalidateForChangedDashboardValues()
+            }
+            .store(in: &cancellables)
+    }
+
+    private func invalidateForChangedDashboardValues() {
+        let snapshot = DashboardInvalidationSnapshot(
+            processState: processState,
+            binaryInfo: binaryInfo,
+            activeConfigURL: activeConfigURL,
+            lastCheckResult: lastCheckResult,
+            logStorageErrorMessage: proxyService.logStorageErrorMessage,
+            apiStatus: apiStatus,
+            apiConfiguration: clashAPIService.configuration,
+            apiVersion: clashAPIService.versionInfo,
+            traffic: traffic,
+            totals: totals,
+            proxies: proxies,
+            connections: connections,
+            lastUpdatedAt: lastUpdatedAt,
+            runtimeConfig: runtimeConfig,
+            routeFinalOutboundName: clashAPIService.routeFinalOutboundName,
+            delayResults: clashAPIService.delayResults,
+            selectionChain: selectionChain,
+            activeProfile: activeProfile,
+            profiles: profiles,
+            profileIndexError: profileService.lastIndexLoadError,
+            profileError: profileService.lastErrorMessage,
+            overrideError: overridesService.lastErrorMessage,
+            systemProxyStatus: systemProxyStatus,
+            systemProxyEndpoint: systemProxyEndpoint,
+            systemProxyConfigurationError: systemProxyConfigurationError,
+            systemProxyIsManagedActive: systemProxyIsManagedActive,
+            systemProxyHasPendingBackup: systemProxyHasPendingBackup,
+            systemProxyIsBusy: systemProxyIsBusy,
+            systemProxyError: systemProxyError,
+            systemProxyDesiredEnabled: systemProxyService.desiredEnabled,
+            serviceResults: serviceResults,
+            isCheckingServices: isCheckingServices,
+            diagnosticsError: diagnosticsError,
+            memorySnapshot: memorySnapshot,
+            lastSelectedModeRawValue: lastSelectedModeRawValue,
+            outboundModePreference: outboundModePreference,
+            isUpdatingMode: isUpdatingMode,
+            pendingModeRawValue: pendingModeRawValue,
+            modeErrorMessage: modeErrorMessage,
+            runtimeProxyGroups: runtimeProxyGroups,
+            runtimeCatalogError: runtimeCatalogError,
+            trafficSamples: trafficSamples,
+            peakUploadBytesPerSecond: peakUploadBytesPerSecond,
+            peakDownloadBytesPerSecond: peakDownloadBytesPerSecond
+        )
+        guard snapshot != lastInvalidationSnapshot else { return }
+        lastInvalidationSnapshot = snapshot
+        objectWillChange.send()
     }
 
     private func bindProxyService() {
@@ -674,12 +725,6 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
-    private static let logTimeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm:ss"
-        return formatter
-    }()
-
     private static let profileDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
@@ -691,4 +736,51 @@ final class DashboardViewModel: ObservableObject {
         formatter.dateFormat = "HH:mm:ss"
         return formatter
     }()
+}
+
+private struct DashboardInvalidationSnapshot: Equatable {
+    let processState: SingBoxProcessState
+    let binaryInfo: SingBoxBinaryInfo
+    let activeConfigURL: URL
+    let lastCheckResult: SingBoxCheckResult?
+    let logStorageErrorMessage: String?
+    let apiStatus: ClashAPIStatus
+    let apiConfiguration: ClashAPIConfiguration?
+    let apiVersion: ClashVersionInfo?
+    let traffic: TrafficSnapshot
+    let totals: TrafficTotals
+    let proxies: [ProxyNode]
+    let connections: [ClashConnection]
+    let lastUpdatedAt: Date?
+    let runtimeConfig: ClashRuntimeConfig?
+    let routeFinalOutboundName: String?
+    let delayResults: [String: Int]
+    let selectionChain: [String]
+    let activeProfile: ConfigProfile?
+    let profiles: [ConfigProfile]
+    let profileIndexError: String?
+    let profileError: String?
+    let overrideError: String?
+    let systemProxyStatus: SystemProxyStatus
+    let systemProxyEndpoint: SystemProxyEndpoint?
+    let systemProxyConfigurationError: String?
+    let systemProxyIsManagedActive: Bool
+    let systemProxyHasPendingBackup: Bool
+    let systemProxyIsBusy: Bool
+    let systemProxyError: String?
+    let systemProxyDesiredEnabled: Bool
+    let serviceResults: [ServiceProbeResult]
+    let isCheckingServices: Bool
+    let diagnosticsError: String?
+    let memorySnapshot: ProcessMemorySnapshot?
+    let lastSelectedModeRawValue: String?
+    let outboundModePreference: String?
+    let isUpdatingMode: Bool
+    let pendingModeRawValue: String?
+    let modeErrorMessage: String?
+    let runtimeProxyGroups: [ProxyNode]
+    let runtimeCatalogError: String?
+    let trafficSamples: [DashboardTrafficSampler.TrafficSample]
+    let peakUploadBytesPerSecond: Int64
+    let peakDownloadBytesPerSecond: Int64
 }

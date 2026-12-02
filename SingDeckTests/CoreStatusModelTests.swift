@@ -139,13 +139,14 @@ final class CoreStatusModelTests: XCTestCase {
         apiService.objectWillChange.send()
         XCTAssertEqual(invalidations, 2)
         manager.logs = [SingBoxLogEntry(stream: .system, message: "真实发布属性变更")]
-        XCTAssertEqual(invalidations, 3)
+        // 日志是独立事件源，不再通过 Manager 的全量 objectWillChange 传播。
+        XCTAssertEqual(invalidations, 2)
         XCTAssertEqual(model?.logs, manager.logs)
 
         model = nil
         XCTAssertNil(weakModel)
         proxyService.objectWillChange.send()
         apiService.objectWillChange.send()
-        XCTAssertEqual(invalidations, 3)
+        XCTAssertEqual(invalidations, 2)
     }
 }

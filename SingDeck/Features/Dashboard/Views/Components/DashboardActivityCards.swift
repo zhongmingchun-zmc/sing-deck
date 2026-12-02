@@ -290,7 +290,7 @@ struct DashboardProxyGroupOverviewCard: View {
 
 /// 内核日志独立面板。
 struct DashboardLogsSheet: View {
-    @ObservedObject var viewModel: DashboardViewModel
+    @ObservedObject var logsModel: DashboardLogsModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -299,21 +299,21 @@ struct DashboardLogsSheet: View {
                 Label("内核日志", systemImage: "terminal")
                     .font(AppDashboardType.controlTitle)
 
-                Text("\(viewModel.logs.count) 条")
+                Text("\(logsModel.entries.count) 条")
                     .font(AppDashboardType.secondary)
                     .foregroundStyle(Color.appSecondaryText)
 
                 Spacer()
 
                 Button("复制") {
-                    viewModel.copyLogsToPasteboard()
+                    logsModel.copyToPasteboard()
                 }
-                .disabled(viewModel.logs.isEmpty)
+                .disabled(logsModel.entries.isEmpty)
 
                 Button("清空") {
-                    viewModel.clearLogs()
+                    logsModel.clear()
                 }
-                .disabled(viewModel.logs.isEmpty)
+                .disabled(logsModel.entries.isEmpty)
 
                 Button("关闭") {
                     dismiss()
@@ -324,7 +324,7 @@ struct DashboardLogsSheet: View {
 
             Divider()
 
-            if viewModel.logs.isEmpty {
+            if logsModel.entries.isEmpty {
                 Text("执行配置校验或启动 sing-box 后，日志将显示在这里。")
                     .font(AppDashboardType.secondary)
                     .foregroundStyle(Color.appSecondaryText)
@@ -333,14 +333,14 @@ struct DashboardLogsSheet: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 5) {
-                            ForEach(viewModel.logs) { entry in
+                            ForEach(logsModel.entries) { entry in
                                 logRow(entry)
                                     .id(entry.id)
                             }
                         }
                         .padding(12)
                     }
-                    .onChange(of: viewModel.logs.last?.id) { lastID in
+                    .onChange(of: logsModel.entries.last?.id) { lastID in
                         if let lastID {
                             proxy.scrollTo(lastID, anchor: .bottom)
                         }
@@ -352,11 +352,17 @@ struct DashboardLogsSheet: View {
         .background {
             LiquidGlassBackdrop()
         }
+        .onAppear {
+            logsModel.start()
+        }
+        .onDisappear {
+            logsModel.stop()
+        }
     }
 
     private func logRow(_ entry: SingBoxLogEntry) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(viewModel.formattedTimestamp(entry.timestamp))
+            Text(logsModel.formattedTimestamp(entry.timestamp))
                 .foregroundStyle(Color.appTertiaryText)
             Text(entry.level.tag)
                 .fontWeight(.semibold)

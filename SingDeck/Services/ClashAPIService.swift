@@ -50,6 +50,7 @@ final class ClashAPIService: ObservableObject {
     private var lifecycleTask: Task<Void, Never>?
     private var isConnecting = false
     private var routingMetadataGeneration = 0
+    private var lastAppliedConnectionsSnapshot: ConnectionsSnapshot?
 
     init(
         manager: any SingBoxManaging,
@@ -442,19 +443,19 @@ final class ClashAPIService: ObservableObject {
         trafficTask = Task { [weak self] in
             for await event in trafficStream {
                 guard let self else { return }
-                self.handleTrafficEvent(event)
+                await self.handleTrafficEvent(event)
             }
         }
 
         connectionsTask = Task { [weak self] in
             for await event in connectionsStream {
                 guard let self else { return }
-                self.handleConnectionsEvent(event)
+                await self.handleConnectionsEvent(event)
             }
         }
     }
 
-    private func handleTrafficEvent(_ event: ClashAPIStreamEvent) {
+    private func handleTrafficEvent(_ event: ClashAPIStreamEvent) async {
         switch event {
         case .connected:
             trafficStatus = .connected
@@ -467,7 +468,10 @@ final class ClashAPIService: ObservableObject {
             lastErrorMessage = reason
             recomputeStatus()
         case .message(let data):
-            guard let frame = try? JSONDecoder().decode(TrafficFrame.self, from: data) else {
+            let frame = await Task.detached(priority: .userInitiated) {
+                try? JSONDecoder().decode(TrafficFrame.self, from: data)
+            }.value
+            guard let frame else {
                 return
             }
             traffic = TrafficSnapshot(
@@ -478,7 +482,7 @@ final class ClashAPIService: ObservableObject {
         }
     }
 
-    private func handleConnectionsEvent(_ event: ClashAPIStreamEvent) {
+    private func handleConnectionsEvent(_ event: ClashAPIStreamEvent) async {
         switch event {
         case .connected:
             connectionsStatus = .connected
@@ -491,7 +495,10 @@ final class ClashAPIService: ObservableObject {
             lastErrorMessage = reason
             recomputeStatus()
         case .message(let data):
-            guard let snapshot = try? JSONDecoder().decode(ConnectionsSnapshot.self, from: data) else {
+            let snapshot = await Task.detached(priority: .userInitiated) {
+                try? JSONDecoder().decode(ConnectionsSnapshot.self, from: data)
+            }.value
+            guard let snapshot else {
                 return
             }
             apply(snapshot: snapshot)
@@ -499,12 +506,20 @@ final class ClashAPIService: ObservableObject {
     }
 
     private func apply(snapshot: ConnectionsSnapshot) {
-        connections = snapshot.connections
-        totals = TrafficTotals(
+        guard snapshot != lastAppliedConnectionsSnapshot else { return }
+        lastAppliedConnectionsSnapshot = snapshot
+
+        if connections != snapshot.connections {
+            connections = snapshot.connections
+        }
+        let updatedTotals = TrafficTotals(
             uploadTotal: snapshot.uploadTotal,
             downloadTotal: snapshot.downloadTotal,
             memoryBytes: snapshot.memory
         )
+        if totals != updatedTotals {
+            totals = updatedTotals
+        }
         lastUpdatedAt = Date()
     }
 
@@ -572,6 +587,7 @@ final class ClashAPIService: ObservableObject {
         totals = .zero
         delayResults = [:]
         failedDelayProxies = []
+        lastAppliedConnectionsSnapshot = nil
         lastUpdatedAt = nil
         trafficStatus = .idle
         connectionsStatus = .idle

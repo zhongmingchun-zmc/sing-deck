@@ -33,6 +33,8 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
     private var didAttemptSynchronousRestore = false
     private var pendingMutationCount = 0
     private var terminationWaiters: [CheckedContinuation<Void, Never>] = []
+    private var lastStatusRefreshAt: Date?
+    private var statusRefreshTask: Task<Void, Never>?
 
     /// 先关闭异步入口，再停止内核；已排队的状态回调也会检查此标志。
     func beginTermination() {
@@ -126,13 +128,41 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
     }
 
     func refreshStatus() async {
+        await refreshStatusIfNeeded(force: true)
+    }
+
+    func refreshStatusIfNeeded(
+        maximumAge: TimeInterval = 3,
+        force: Bool = false
+    ) async {
         guard !isTerminating else { return }
+        if !force,
+           let lastStatusRefreshAt,
+           Date().timeIntervalSince(lastStatusRefreshAt) < maximumAge {
+            return
+        }
+        if let statusRefreshTask {
+            await statusRefreshTask.value
+            return
+        }
+
+        let task = Task { @MainActor [weak self] in
+            await self?.performStatusRefresh()
+            self?.statusRefreshTask = nil
+        }
+        statusRefreshTask = task
+        await task.value
+    }
+
+    private func performStatusRefresh() async {
         do {
             let allServices = try await client.networkServices()
             let enabledServices = allServices.filter(\.isEnabled)
+            guard !isTerminating else { return }
             guard !enabledServices.isEmpty else {
                 status = .unavailable
                 reconcileBackupState(with: [])
+                lastStatusRefreshAt = Date()
                 return
             }
 
@@ -140,13 +170,16 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
             for service in enabledServices {
                 states.append(try await client.readServiceState(named: service.name))
             }
+            guard !isTerminating else { return }
 
             status = Self.makeStatus(from: states)
             reconcileBackupState(with: states)
+            lastStatusRefreshAt = Date()
         } catch {
             status = .unavailable
             errorMessage = error.localizedDescription
             hasPendingBackup = hasSnapshot && !isManagedActive
+            lastStatusRefreshAt = Date()
         }
     }
 

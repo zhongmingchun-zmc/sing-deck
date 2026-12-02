@@ -90,6 +90,37 @@ final class SystemProxyRestartGuardTests: XCTestCase {
         XCTAssertFalse(fixture.service.isManagedActive)
         XCTAssertNotNil(fixture.service.errorMessage)
     }
+
+    @MainActor
+    func testStatusRefreshIsCachedCoalescedAndCanBeForced() async throws {
+        let files = try TemporaryTestStorage()
+        defer { files.remove() }
+        let suite = "SingDeckTests.SystemProxyCache-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let manager = FakeSingBoxManager(storage: files.storage)
+        let client = FakeSystemProxyClient(services: [
+            RestartFixture.state("以太网")
+        ])
+        let service = SystemProxyService(
+            manager: manager,
+            fileStorage: files.storage,
+            client: client,
+            userDefaults: defaults,
+            automaticallyBootstrap: false
+        )
+
+        async let first: Void = service.refreshStatusIfNeeded()
+        async let second: Void = service.refreshStatusIfNeeded()
+        _ = await (first, second)
+        XCTAssertEqual(client.networkServicesCalls, 1)
+
+        await service.refreshStatusIfNeeded()
+        XCTAssertEqual(client.networkServicesCalls, 1)
+
+        await service.refreshStatusIfNeeded(force: true)
+        XCTAssertEqual(client.networkServicesCalls, 2)
+    }
 }
 
 @MainActor

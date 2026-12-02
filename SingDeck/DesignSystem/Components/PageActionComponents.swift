@@ -263,7 +263,9 @@ struct ManagedResourceCard: View {
         .onContinuousHover(coordinateSpace: .local) { phase in
             switch phase {
             case .active(let location):
-                hoverLocation = location
+                if isTitleTruncated {
+                    hoverLocation = location
+                }
                 isPointerOverContent = true
             case .ended:
                 isPointerOverContent = false

@@ -189,6 +189,41 @@ final class PersistenceRecoveryTests: XCTestCase {
     }
 
     @MainActor
+    func testManagerLogUpdatesDoNotInvalidateCoreStateObservers() throws {
+        let files = try TemporaryTestStorage()
+        defer { files.remove() }
+        let suite = "SingDeckTests.LogFeed-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let manager = SingBoxManager(
+            fileStorage: files.storage,
+            userDefaults: defaults
+        )
+        var invalidations = 0
+        var logUpdates = 0
+        let invalidationsSubscription = manager.objectWillChange.sink {
+            invalidations += 1
+        }
+        let logsSubscription = manager.logUpdatesPublisher.sink { _ in
+            logUpdates += 1
+        }
+        defer {
+            invalidationsSubscription.cancel()
+            logsSubscription.cancel()
+        }
+
+        manager.recordTerminationRecovery("测试日志事件")
+
+        XCTAssertEqual(invalidations, 0)
+        XCTAssertGreaterThan(logUpdates, 0)
+        XCTAssertTrue(
+            manager.logs.contains {
+                $0.message.contains("测试日志事件")
+            }
+        )
+    }
+
+    @MainActor
     func testCorruptSystemProxySnapshotIsNotDiscarded() async throws {
         let files = try TemporaryTestStorage()
         defer { files.remove() }

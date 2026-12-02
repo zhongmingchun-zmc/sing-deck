@@ -148,6 +148,7 @@
 		D0F60200000000000000000B /* DashboardModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000006 /* DashboardModelsTests.swift */; };
 		D0F60200000000000000000C /* DashboardModeModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000007 /* DashboardModeModelTests.swift */; };
 		D0F60200000000000000000D /* CoreStatusModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F601000000000000000008 /* CoreStatusModelTests.swift */; };
+		D0F60200000000000000000E /* DashboardLogsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F603000000000000000001 /* DashboardLogsModel.swift */; };
 		D0F802000000000000000001 /* ClashYAMLBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F801000000000000000001 /* ClashYAMLBoundaryTests.swift */; };
 		D0F802000000000000000002 /* ConcurrencyBoundaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F801000000000000000002 /* ConcurrencyBoundaryTests.swift */; };
 		D0F802000000000000000003 /* RuntimeConfigurationPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F801000000000000000003 /* RuntimeConfigurationPipelineTests.swift */; };
@@ -292,6 +293,7 @@
 		D0F601000000000000000006 /* DashboardModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardModelsTests.swift; sourceTree = "<group>"; };
 		D0F601000000000000000007 /* DashboardModeModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardModeModelTests.swift; sourceTree = "<group>"; };
 		D0F601000000000000000008 /* CoreStatusModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreStatusModelTests.swift; sourceTree = "<group>"; };
+		D0F603000000000000000001 /* DashboardLogsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardLogsModel.swift; sourceTree = "<group>"; };
 		D0F801000000000000000001 /* ClashYAMLBoundaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClashYAMLBoundaryTests.swift; sourceTree = "<group>"; };
 		D0F801000000000000000002 /* ConcurrencyBoundaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConcurrencyBoundaryTests.swift; sourceTree = "<group>"; };
 		D0F801000000000000000003 /* RuntimeConfigurationPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeConfigurationPipelineTests.swift; sourceTree = "<group>"; };
@@ -638,6 +640,7 @@
 				D0F601000000000000000002 /* DashboardMemoryModel.swift */,
 				D0F601000000000000000003 /* DashboardRuntimeCatalogModel.swift */,
 				D0F601000000000000000004 /* DashboardModeModel.swift */,
+				D0F603000000000000000001 /* DashboardLogsModel.swift */,
 			);
 			path = "ViewModels";
 			sourceTree = "<group>";
@@ -968,6 +971,7 @@
 				D0F602000000000000000003 /* DashboardRuntimeCatalogModel.swift in Sources */,
 				D0F602000000000000000004 /* DashboardModeModel.swift in Sources */,
 				D0F602000000000000000005 /* CoreStatusModel.swift in Sources */,
+				D0F60200000000000000000E /* DashboardLogsModel.swift in Sources */,
 				9C81FAD0ECDC873499C50007 /* ConfigProfile.swift in Sources */,
 				FF90C156520A73A48A6BBBD7 /* ProfileError.swift in Sources */,
 				E4546340146B4EA99CA9BA27 /* ProfileManaging.swift in Sources */,
@@ -1144,6 +1148,7 @@
 				D0F602000000000000000008 /* DashboardRuntimeCatalogModel.swift in Sources */,
 				D0F602000000000000000009 /* DashboardModeModel.swift in Sources */,
 				D0F60200000000000000000A /* CoreStatusModel.swift in Sources */,
+				D0F60200000000000000000E /* DashboardLogsModel.swift in Sources */,
 				D0F60200000000000000000B /* DashboardModelsTests.swift in Sources */,
 				D0F60200000000000000000C /* DashboardModeModelTests.swift in Sources */,
 				D0F60200000000000000000D /* CoreStatusModelTests.swift in Sources */,

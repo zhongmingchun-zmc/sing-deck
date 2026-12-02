@@ -32,7 +32,9 @@ struct DashboardView: View {
         }
         .navigationTitle("")
         .sheet(isPresented: $isShowingLogs) {
-            DashboardLogsSheet(viewModel: viewModel)
+            DashboardLogsSheet(
+                logsModel: viewModel.logsModel
+            )
         }
     }
 

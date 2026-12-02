@@ -4,6 +4,55 @@ import XCTest
 
 final class DashboardModelsTests: XCTestCase {
     @MainActor
+    func testDashboardLogsStartOnDemandAndCoalesceUpdates() async throws {
+        let files = try TemporaryTestStorage()
+        defer { files.remove() }
+        let manager = FakeSingBoxManager(storage: files.storage)
+        let proxyService = ProxyService(manager: manager)
+        let clipboard = RecordingClipboardWriter()
+        let model = DashboardLogsModel(
+            proxyService: proxyService,
+            clipboard: clipboard
+        )
+
+        model.start()
+        manager.emitLog(
+            SingBoxLogEntry(stream: .stdout, message: "INFO first")
+        )
+        manager.emitLog(
+            SingBoxLogEntry(stream: .stderr, message: "ERROR second")
+        )
+        try await Task.sleep(nanoseconds: 350_000_000)
+        XCTAssertEqual(
+            model.entries.map(\.message),
+            ["INFO first", "ERROR second"]
+        )
+
+        model.stop()
+        manager.emitLog(
+            SingBoxLogEntry(stream: .stdout, message: "INFO hidden")
+        )
+        try await Task.sleep(nanoseconds: 350_000_000)
+        XCTAssertEqual(
+            model.entries.map(\.message),
+            ["INFO first", "ERROR second"]
+        )
+
+        model.start()
+        XCTAssertEqual(
+            model.entries.map(\.message),
+            ["INFO first", "ERROR second", "INFO hidden"]
+        )
+        model.copyToPasteboard()
+        XCTAssertTrue(clipboard.value.contains("[INFO] INFO first"))
+        XCTAssertTrue(clipboard.value.contains("[ERROR] ERROR second"))
+
+        model.clear()
+        XCTAssertTrue(model.entries.isEmpty)
+        XCTAssertTrue(manager.logs.isEmpty)
+    }
+
+    @MainActor
     func testTrafficIgnoresStoppedStateAndKeepsNewestSamplesAndPeaks() throws {
         let files = try TemporaryTestStorage()
         defer { files.remove() }
@@ -145,6 +194,15 @@ final class DashboardModelsTests: XCTestCase {
         XCTAssertNil(fixture.model.runtimeCatalogError)
         XCTAssertEqual(fixture.model.runtimeProxyGroups, previousGroups)
         fixture.manager.state = .stopped
+    }
+}
+
+@MainActor
+private final class RecordingClipboardWriter: ClipboardWriting {
+    private(set) var value = ""
+
+    func writeString(_ text: String) {
+        value = text
     }
 }
 

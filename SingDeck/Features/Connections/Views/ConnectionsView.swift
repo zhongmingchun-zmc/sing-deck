@@ -548,12 +548,10 @@ struct ConnectionsView: View {
             .width(min: 65, ideal: 78, max: 95)
 
             TableColumn("时长") { connection in
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(viewModel.formattedDuration(connection))
-                        .font(.appSecondaryBody)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                }
+                Text(viewModel.formattedDuration(connection))
+                    .font(.appSecondaryBody)
+                    .monospacedDigit()
+                    .lineLimit(1)
             }
             .width(min: 55, ideal: 65, max: 80)
         }
