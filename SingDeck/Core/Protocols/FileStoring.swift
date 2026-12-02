@@ -9,6 +9,7 @@ protocol FileStoring: Sendable {
 
     var configsDirectoryURL: URL { get }
     var defaultActiveConfigURL: URL { get }
+    var bootstrapConfigURL: URL { get }
     var configsBackupDirectoryURL: URL { get }
 
     var profilesDirectoryURL: URL { get }

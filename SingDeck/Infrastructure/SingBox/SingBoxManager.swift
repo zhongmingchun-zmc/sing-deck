@@ -8,6 +8,7 @@ typealias RuntimeConfigurationProvider =
 @MainActor
 final class SingBoxManager: ObservableObject, SingBoxManaging {
     @Published private(set) var state: SingBoxProcessState = .stopped
+    @Published private(set) var isBootstrapMode = false
     @Published private(set) var binaryInfo: SingBoxBinaryInfo
     @Published private(set) var activeConfigURL: URL
     @Published private(set) var effectiveConfigURL: URL
@@ -102,6 +103,15 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     /// 检查 `core/sing-box` 是否存在、可执行，并读取真实版本信息。
     func refreshBinaryInfo() async {
+        await refreshBinaryInfo(installBundledIfNeeded: true)
+    }
+
+    /// 只检查现有内核文件，不自动安装或覆盖。
+    func verifyBinaryInfo() async {
+        await refreshBinaryInfo(installBundledIfNeeded: false)
+    }
+
+    private func refreshBinaryInfo(installBundledIfNeeded: Bool) async {
         do {
             try fileStorage.ensureDirectoriesExist()
         } catch {
@@ -116,16 +126,18 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
             return
         }
 
-        // 运行时目录缺少可用内核时，从 App Bundle 内置副本自动安装。
-        switch await installBundledCoreIfNeeded() {
-        case .alreadyInstalled:
-            break
-        case .installedFromBundle:
-            recordSystemLog("已从应用内置副本安装 sing-box 内核。")
-        case .bundleMissing:
-            recordSystemLog("应用内未找到内置 sing-box 内核副本。")
-        case .failed(let message):
-            recordSystemLog("内置 sing-box 内核安装失败：\(message)")
+        if installBundledIfNeeded {
+            // 运行时目录缺少可用内核时，从 App Bundle 内置副本自动安装。
+            switch await installBundledCoreIfNeeded() {
+            case .alreadyInstalled:
+                break
+            case .installedFromBundle:
+                recordSystemLog("已从应用内置副本安装 sing-box 内核。")
+            case .bundleMissing:
+                recordSystemLog("应用内未找到内置 sing-box 内核副本。")
+            case .failed(let message):
+                recordSystemLog("内置 sing-box 内核安装失败：\(message)")
+            }
         }
 
         let executableURL = fileStorage.singBoxExecutableURL
@@ -310,6 +322,30 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     /// 校验配置并启动受管的 sing-box 实例，保证同一时间只运行一个受管进程。
     func start() async throws {
+        try await start(
+            configURL: activeConfigURL,
+            isBootstrap: false,
+            applyRuntimeConfiguration: true
+        )
+    }
+
+    /// 使用独立的空配置启动引导内核，不覆盖用户的 active 配置。
+    func startBootstrap() async throws {
+        try fileStorage.ensureDirectoriesExist()
+        let url = fileStorage.bootstrapConfigURL
+        try fileStorage.writeDataAtomically(Data("{}".utf8), to: url)
+        try await start(
+            configURL: url,
+            isBootstrap: true,
+            applyRuntimeConfiguration: false
+        )
+    }
+
+    private func start(
+        configURL sourceConfigURL: URL,
+        isBootstrap: Bool,
+        applyRuntimeConfiguration: Bool
+    ) async throws {
         guard !isTerminating else {
             throw SingBoxError.invalidStateTransition(current: "应用正在退出", action: "启动内核")
         }
@@ -330,15 +366,20 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
         await cleanUpResidualManagedProcesses()
 
         let executableURL = fileStorage.singBoxExecutableURL
-        let sourceConfigURL = activeConfigURL
         let workingDirectoryURL = fileStorage.cacheDirectoryURL
 
+        isBootstrapMode = isBootstrap
         state = .starting
-        recordSystemLog("准备启动 sing-box，配置文件：\(sourceConfigURL.path)")
+        recordSystemLog(
+            isBootstrap
+                ? "准备启动 sing-box 引导内核（空配置）：\(sourceConfigURL.path)"
+                : "准备启动 sing-box，配置文件：\(sourceConfigURL.path)"
+        )
 
         var configURL = sourceConfigURL
         do {
-            if let runtimeConfigurationProvider {
+            if applyRuntimeConfiguration,
+               let runtimeConfigurationProvider {
                 if let generatedURL = try await runtimeConfigurationProvider(sourceConfigURL) {
                     runtimeConfigURL = generatedURL
                     effectiveConfigURL = generatedURL
@@ -452,7 +493,10 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
 
     /// 优雅停止并回收当前受管的 sing-box 进程。
     func stop() async throws {
-        defer { flushLogs() }
+        defer {
+            flushLogs()
+            isBootstrapMode = false
+        }
         startupMonitorTask?.cancel()
         startupMonitorTask = nil
 
@@ -537,6 +581,7 @@ final class SingBoxManager: ObservableObject, SingBoxManaging {
         activeProcess = nil
         activeGenerationID = nil
         state = .stopped
+        isBootstrapMode = false
     }
 
     private func handleProcessExit(

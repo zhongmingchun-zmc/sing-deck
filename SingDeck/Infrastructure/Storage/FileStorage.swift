@@ -20,6 +20,10 @@ final class FileStorage: FileStoring {
         configsDirectoryURL.appendingPathComponent("active.json", isDirectory: false)
     }
 
+    var bootstrapConfigURL: URL {
+        configsDirectoryURL.appendingPathComponent("bootstrap.json", isDirectory: false)
+    }
+
     var configsBackupDirectoryURL: URL {
         configsDirectoryURL.appendingPathComponent("backup", isDirectory: true)
     }

@@ -14,6 +14,10 @@ final class ProxyService: ObservableObject {
         manager.state
     }
 
+    var isBootstrapMode: Bool {
+        manager.isBootstrapMode
+    }
+
     var binaryInfo: SingBoxBinaryInfo {
         manager.binaryInfo
     }
@@ -84,6 +88,10 @@ final class ProxyService: ObservableObject {
         await manager.refreshBinaryInfo()
     }
 
+    func verifyCoreInfo() async {
+        await manager.verifyBinaryInfo()
+    }
+
     func updateActiveConfigURL(_ url: URL) {
         manager.setActiveConfigURL(url)
     }
@@ -99,6 +107,37 @@ final class ProxyService: ObservableObject {
 
     func startCore() async throws {
         try await manager.start()
+    }
+
+    func restartWithActiveRuntimeConfiguration() async throws {
+        if manager.state.canStop {
+            try await manager.stop()
+        }
+        do {
+            try await manager.start()
+        } catch {
+            try? await manager.startBootstrap()
+            throw error
+        }
+    }
+
+    func restartWithBootstrapConfiguration() async throws {
+        if manager.state.canStop {
+            try await manager.stop()
+        }
+        try await manager.startBootstrap()
+    }
+
+    func restartWithCurrentConfiguration() async throws {
+        let wasBootstrapMode = manager.isBootstrapMode
+        if manager.state.canStop {
+            try await manager.stop()
+        }
+        if wasBootstrapMode {
+            try await manager.startBootstrap()
+        } else {
+            try await manager.start()
+        }
     }
 
     func stopCore() async throws {

@@ -22,17 +22,22 @@ final class CoreStatusModel: ObservableObject {
     }
 
     var processState: SingBoxProcessState { proxyService.processState }
+    var isBootstrapMode: Bool { proxyService.isBootstrapMode }
     var binaryInfo: SingBoxBinaryInfo { proxyService.binaryInfo }
     var activeConfigURL: URL { proxyService.activeConfigURL }
     var logs: [SingBoxLogEntry] { proxyService.logs }
     var lastCheckResult: SingBoxCheckResult? { proxyService.lastCheckResult }
 
+    var statusProcessState: SingBoxProcessState {
+        isBootstrapMode ? .stopped : processState
+    }
+
     var statusLabel: String {
-        processState.displayLabel
+        statusProcessState.displayLabel
     }
 
     var coreHeadline: String {
-        switch processState {
+        switch statusProcessState {
         case .stopped:
             return "内核已停止"
         case .starting:
@@ -49,7 +54,7 @@ final class CoreStatusModel: ObservableObject {
     }
 
     var coreStatusIcon: String {
-        switch processState {
+        switch statusProcessState {
         case .stopped:
             return "power.circle"
         case .starting, .stopping:
@@ -62,7 +67,7 @@ final class CoreStatusModel: ObservableObject {
     }
 
     var statusDetail: String {
-        processState.detailMessage
+        statusProcessState.detailMessage
     }
 
     var binaryVersionDisplay: String {
@@ -83,7 +88,7 @@ final class CoreStatusModel: ObservableObject {
     }
 
     var coreStartedAt: Date? {
-        if case .running(_, let startedAt) = processState {
+        if case .running(_, let startedAt) = statusProcessState {
             return startedAt
         }
         return nil

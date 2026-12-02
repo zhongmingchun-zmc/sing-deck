@@ -128,6 +128,21 @@ final class ServiceInjectionTests: XCTestCase {
         let delay = try await service.measureDelay(proxyName: "测试节点")
         XCTAssertEqual(delay, 123)
         XCTAssertEqual(service.delayResults["测试节点"], 123)
+        let proxyFetchCountBeforeGroupDelay = await client.proxyFetchCount
+        let groupDelays = try await service.measureGroupDelay(
+            groupName: "测试组",
+            memberNames: ["测试节点"]
+        )
+        XCTAssertEqual(groupDelays["测试节点"], 123)
+        XCTAssertEqual(service.delayResults["测试节点"], 123)
+        let proxyFetchCountAfterGroupDelay = await client.proxyFetchCount
+        XCTAssertEqual(
+            proxyFetchCountAfterGroupDelay,
+            proxyFetchCountBeforeGroupDelay + 1
+        )
+        let groupDelayRequests = await client.groupDelayRequests
+        XCTAssertEqual(groupDelayRequests.first?.0, "测试组")
+        XCTAssertEqual(groupDelayRequests.first?.1, 1_000)
 
         await client.setDelayShouldFail(true)
         do {

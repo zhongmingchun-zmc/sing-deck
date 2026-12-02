@@ -75,6 +75,10 @@ final class ClashAPIService: ObservableObject {
         status.isConnected
     }
 
+    var isBootstrapMode: Bool {
+        manager.isBootstrapMode
+    }
+
     var proxiesInGroups: [ProxyNode] {
         proxies.filter { $0.isGroup && $0.name != "GLOBAL" }
     }
@@ -204,6 +208,54 @@ final class ClashAPIService: ObservableObject {
         }
     }
 
+    /// 对组执行延迟测试；不传 URL，由 sing-box 使用组配置中的测速 URL。
+    @discardableResult
+    func measureGroupDelay(
+        groupName: String,
+        memberNames: [String],
+        timeoutMilliseconds: Int = 1_000
+    ) async throws -> [String: Int] {
+        let client = try requireClient()
+        do {
+            let results = try await client.measureGroupDelay(
+                groupName: groupName,
+                timeoutMilliseconds: timeoutMilliseconds
+            )
+            for memberName in memberNames {
+                delayResults.removeValue(forKey: memberName)
+                failedDelayProxies.remove(memberName)
+            }
+            for (proxyName, delay) in results {
+                delayResults[proxyName] = delay
+                failedDelayProxies.remove(proxyName)
+            }
+            for memberName in memberNames where results[memberName] == nil {
+                failedDelayProxies.insert(memberName)
+            }
+            self.lastErrorMessage = nil
+
+            do {
+                self.proxies = applyConfiguredProxyOrder(
+                    to: try await client.fetchProxies()
+                )
+            } catch {
+                self.lastErrorMessage = error.localizedDescription
+            }
+            return results
+        } catch {
+            for memberName in memberNames {
+                delayResults.removeValue(forKey: memberName)
+                if !Task.isCancelled && !Self.isCancellationError(error) {
+                    failedDelayProxies.insert(memberName)
+                }
+            }
+            if !Task.isCancelled && !Self.isCancellationError(error) {
+                self.lastErrorMessage = error.localizedDescription
+            }
+            throw error
+        }
+    }
+
     /// 手动刷新活动连接（WebSocket 正常时也会自动推送）。
     func refreshConnections() async throws {
         let client = try requireClient()
@@ -258,10 +310,14 @@ final class ClashAPIService: ObservableObject {
             .removeDuplicates()
             .sink { [weak self] state in
                 guard let self else { return }
-                if state.isRunning {
+                if state.isRunning && !self.manager.isBootstrapMode {
                     self.scheduleConnect()
                 } else {
                     self.teardown()
+                    if self.manager.isBootstrapMode {
+                        self.status = .idle
+                        self.lastErrorMessage = nil
+                    }
                 }
             }
             .store(in: &cancellables)
@@ -272,6 +328,12 @@ final class ClashAPIService: ObservableObject {
             }
             .sink { [weak self] url in
                 guard let self else { return }
+                guard !self.manager.isBootstrapMode else {
+                    self.teardown()
+                    self.status = .idle
+                    self.lastErrorMessage = nil
+                    return
+                }
                 Task { [weak self] in await self?.refreshConfigRoutingMetadata(configURL: url) }
                 guard self.manager.state.isRunning else { return }
                 self.scheduleConnect()
@@ -280,6 +342,11 @@ final class ClashAPIService: ObservableObject {
     }
 
     private func refreshConfigRoutingMetadata(configURL: URL? = nil) async {
+        guard !manager.isBootstrapMode else {
+            routeFinalOutboundName = nil
+            configuredProxyGroupOrder = []
+            return
+        }
         let url = configURL ?? manager.effectiveConfigURL
         routingMetadataGeneration += 1
         let generation = routingMetadataGeneration
@@ -340,6 +407,7 @@ final class ClashAPIService: ObservableObject {
     }
 
     private func connectIfNeeded(force: Bool) async {
+        guard !manager.isBootstrapMode else { return }
         guard manager.state.isRunning else { return }
         if !force, isConnected { return }
         if isConnecting { return }

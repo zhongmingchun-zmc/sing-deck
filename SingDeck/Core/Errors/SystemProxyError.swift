@@ -3,6 +3,7 @@ import Foundation
 /// 系统代理读取、修改与恢复过程中可展示给用户的错误。
 enum SystemProxyError: LocalizedError {
     case coreNotRunning
+    case bootstrapConfigurationActive
     case configurationUnreadable(String)
     case unsupportedInbound
     case inboundRequiresAuthentication(String)
@@ -20,6 +21,8 @@ enum SystemProxyError: LocalizedError {
         switch self {
         case .coreNotRunning:
             return "sing-box 内核未运行，无法开启系统代理。"
+        case .bootstrapConfigurationActive:
+            return "内核当前以空配置运行，请先在仪表盘应用当前配置，再开启系统代理。"
         case .configurationUnreadable(let message):
             return "无法读取当前配置以确定系统代理入站：\(message)"
         case .unsupportedInbound:

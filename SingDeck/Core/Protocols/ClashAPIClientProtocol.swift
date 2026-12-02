@@ -11,6 +11,7 @@ protocol ClashAPIClientProtocol: Sendable {
     func fetchProxies() async throws -> [ProxyNode]
     func selectProxy(group: String, member: String) async throws
     func measureDelay(proxyName: String, testURL: URL, timeoutMilliseconds: Int) async throws -> Int
+    func measureGroupDelay(groupName: String, timeoutMilliseconds: Int) async throws -> [String: Int]
     func fetchConnections() async throws -> ConnectionsSnapshot
     func closeConnection(id: String) async throws
     func closeAllConnections() async throws

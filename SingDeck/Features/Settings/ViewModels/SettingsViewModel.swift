@@ -164,7 +164,7 @@ final class SettingsViewModel: ObservableObject {
     }
 
     var isCoreRunning: Bool {
-        processState.isRunning
+        processState.isRunning && !proxyService.isBootstrapMode
     }
 
     var activeConfigurationName: String {
@@ -343,6 +343,9 @@ final class SettingsViewModel: ObservableObject {
                     dnsStatusMessage = "DNS 设置已保存，内核已重启"
                 } else if isCoreRunning {
                     dnsStatusMessage = "DNS 设置已保存，重启内核后生效"
+                } else if proxyService.isBootstrapMode {
+                    needsRestart = false
+                    dnsStatusMessage = "DNS 设置已保存，应用当前配置时生效"
                 } else {
                     needsRestart = false
                     dnsStatusMessage = "DNS 设置已保存，下次启动内核时生效"

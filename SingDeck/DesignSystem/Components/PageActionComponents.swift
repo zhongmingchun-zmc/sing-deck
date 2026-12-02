@@ -345,7 +345,6 @@ struct ManagedResourceCard: View {
             .font(.appBody.weight(.semibold))
             .foregroundStyle(Color.appPrimaryText)
             .lineLimit(1)
-            .minimumScaleFactor(0.86)
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(
@@ -415,9 +414,7 @@ struct ManagedResourceCard: View {
             return
         }
 
-        let fitsAfterMinimumScale =
-            titleIntrinsicWidth <= titleLayoutWidth / 0.86 + 0.5
-        let isTruncated = !fitsAfterMinimumScale
+        let isTruncated = titleIntrinsicWidth > titleLayoutWidth + 0.5
         if isTitleTruncated != isTruncated {
             isTitleTruncated = isTruncated
         }

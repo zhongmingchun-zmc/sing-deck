@@ -126,6 +126,7 @@
 		D0F302000000000000000001 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000001 /* TestSupport.swift */; };
 		D0F302000000000000000002 /* ServiceInjectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000002 /* ServiceInjectionTests.swift */; };
 		D0F302000000000000000003 /* RuntimeCatalogLoaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000003 /* RuntimeCatalogLoaderTests.swift */; };
+		D0F9A1000000000000000002 /* BootstrapLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F9A1000000000000000001 /* BootstrapLifecycleTests.swift */; };
 		D0F302000000000000000004 /* SingBoxProcessStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000004 /* SingBoxProcessStateTests.swift */; };
 		D0F302000000000000000005 /* DNSConfigurationBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000005 /* DNSConfigurationBuilderTests.swift */; };
 		D0F302000000000000000006 /* ClashSubscriptionConverterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F301000000000000000006 /* ClashSubscriptionConverterTests.swift */; };
@@ -276,6 +277,7 @@
 		D0F301000000000000000001 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
 		D0F301000000000000000002 /* ServiceInjectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceInjectionTests.swift; sourceTree = "<group>"; };
 		D0F301000000000000000003 /* RuntimeCatalogLoaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeCatalogLoaderTests.swift; sourceTree = "<group>"; };
+		D0F9A1000000000000000001 /* BootstrapLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BootstrapLifecycleTests.swift; sourceTree = "<group>"; };
 		D0F301000000000000000004 /* SingBoxProcessStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingBoxProcessStateTests.swift; sourceTree = "<group>"; };
 		D0F301000000000000000005 /* DNSConfigurationBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNSConfigurationBuilderTests.swift; sourceTree = "<group>"; };
 		D0F301000000000000000006 /* ClashSubscriptionConverterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClashSubscriptionConverterTests.swift; sourceTree = "<group>"; };
@@ -821,6 +823,7 @@
 			isa = PBXGroup;
 			children = (
 				D0F301000000000000000001 /* TestSupport.swift */,
+				D0F9A1000000000000000001 /* BootstrapLifecycleTests.swift */,
 				D0F301000000000000000002 /* ServiceInjectionTests.swift */,
 				D0F301000000000000000003 /* RuntimeCatalogLoaderTests.swift */,
 				D0F301000000000000000004 /* SingBoxProcessStateTests.swift */,
@@ -1134,6 +1137,7 @@
 				D0D00200000000000000000C /* GeoResourceService.swift in Sources */,
 				D0F302000000000000000001 /* TestSupport.swift in Sources */,
 				D0F302000000000000000002 /* ServiceInjectionTests.swift in Sources */,
+				D0F9A1000000000000000002 /* BootstrapLifecycleTests.swift in Sources */,
 				D0F302000000000000000003 /* RuntimeCatalogLoaderTests.swift in Sources */,
 				D0F302000000000000000004 /* SingBoxProcessStateTests.swift in Sources */,
 				D0F302000000000000000005 /* DNSConfigurationBuilderTests.swift in Sources */,

@@ -8,6 +8,7 @@ import Foundation
 @MainActor
 protocol SingBoxManaging: AnyObject {
     var state: SingBoxProcessState { get }
+    var isBootstrapMode: Bool { get }
     var binaryInfo: SingBoxBinaryInfo { get }
     var activeConfigURL: URL { get }
     var effectiveConfigURL: URL { get }
@@ -27,10 +28,12 @@ protocol SingBoxManaging: AnyObject {
     var objectWillChangePublisher: AnyPublisher<Void, Never> { get }
 
     func refreshBinaryInfo() async
+    func verifyBinaryInfo() async
     func setActiveConfigURL(_ url: URL)
     func resetActiveConfigURLToDefault()
     func validateConfiguration(at url: URL?) async throws -> SingBoxCheckResult
     func start() async throws
+    func startBootstrap() async throws
     func stop() async throws
     func clearLogs()
     func terminateSynchronouslyIfNeeded()

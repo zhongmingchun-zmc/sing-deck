@@ -87,7 +87,8 @@ final class ProfilesViewModel: ObservableObject {
     }
 
     var isCoreRunning: Bool {
-        processState.isRunning || processState == .starting
+        (processState.isRunning || processState == .starting)
+            && !proxyService.isBootstrapMode
     }
 
     var canRefreshActiveProfile: Bool {

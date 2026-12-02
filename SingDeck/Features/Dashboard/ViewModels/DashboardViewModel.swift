@@ -7,10 +7,15 @@ final class DashboardViewModel: ObservableObject {
     typealias TrafficSample = DashboardTrafficSampler.TrafficSample
 
     var processState: SingBoxProcessState { proxyService.processState }
+    var isBootstrapMode: Bool { proxyService.isBootstrapMode }
     var binaryInfo: SingBoxBinaryInfo { proxyService.binaryInfo }
     var activeConfigURL: URL { proxyService.activeConfigURL }
     var lastCheckResult: SingBoxCheckResult? { proxyService.lastCheckResult }
     @Published private(set) var isValidating = false
+    @Published private(set) var isApplyingRuntimeConfiguration = false
+    @Published private(set) var isCheckingKernel = false
+    @Published private(set) var isRestartingKernel = false
+    @Published private(set) var isKernelFileHealthy = false
     @Published private(set) var actionErrorMessage: String?
     var runtimeCatalogError: String? { runtimeCatalogModel.runtimeCatalogError }
     var apiStatus: ClashAPIStatus { clashAPIService.status }
@@ -71,6 +76,13 @@ final class DashboardViewModel: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     private var configurationRefreshGeneration = 0
     private var lastInvalidationSnapshot: DashboardInvalidationSnapshot?
+    private var validatedKernelFileMarker: KernelFileMarker?
+    private var kernelHealthMonitorTask: Task<Void, Never>?
+
+    private struct KernelFileMarker: Equatable {
+        let modifiedAt: TimeInterval
+        let size: Int64
+    }
 
     init(
         proxyService: ProxyService,
@@ -125,6 +137,12 @@ final class DashboardViewModel: ObservableObject {
         bindServiceInvalidations()
         bindProxyService()
         refreshSupplementalData()
+        refreshKernelFileHealth(recordValidationIfHealthy: true)
+        startKernelHealthMonitoring()
+    }
+
+    deinit {
+        kernelHealthMonitorTask?.cancel()
     }
 
     // MARK: - Kernel state
@@ -133,15 +151,18 @@ final class DashboardViewModel: ObservableObject {
     var coreHeadline: String { coreStatusModel.coreHeadline }
     var coreStatusIcon: String { coreStatusModel.coreStatusIcon }
     var statusDetail: String { coreStatusModel.statusDetail }
+    var statusProcessState: SingBoxProcessState {
+        coreStatusModel.statusProcessState
+    }
 
     var statusBadgeStyle: StatusBadge.Style {
-        switch processState {
+        switch statusProcessState {
         case .stopped:
             return .inactive
         case .starting, .stopping:
             return .warning
         case .running:
-            return .positive
+            return isBootstrapMode ? .warning : .positive
         case .failed, .unexpectedExit:
             return .negative
         }
@@ -153,15 +174,54 @@ final class DashboardViewModel: ObservableObject {
         FileManager.default.fileExists(atPath: activeConfigURL.path)
     }
 
+    var kernelFileExists: Bool {
+        fileStorage.fileExists(at: binaryInfo.executableURL)
+    }
+
+    var canOperateKernelStatus: Bool {
+        !isCheckingKernel
+            && !isRestartingKernel
+            && !processState.isTransitioning
+    }
+
     var activeConfigName: String { coreStatusModel.activeConfigName }
     var coreStartedAt: Date? { coreStatusModel.coreStartedAt }
 
     var canStart: Bool {
-        processState.canStart && !isValidating && binaryInfo.isReady
+        (
+            processState.canStart
+                || (isBootstrapMode && processState.isRunning)
+        )
+            && !isValidating
+            && binaryInfo.isReady
     }
 
     var canStop: Bool {
         processState.canStop
+    }
+
+    var canApplyRuntimeConfiguration: Bool {
+        processState.isRunning
+            && isBootstrapMode
+            && configFileExists
+            && !isApplyingRuntimeConfiguration
+            && binaryInfo.isReady
+    }
+
+    var primaryActionDisabled: Bool {
+        if processState.isTransitioning
+            || isApplyingRuntimeConfiguration
+            || isRestartingKernel {
+            return true
+        }
+        if processState.isRunning && isBootstrapMode {
+            return !canApplyRuntimeConfiguration
+        }
+        return !canStop && !canStart
+    }
+
+    var primaryActionOpacity: Double {
+        primaryActionDisabled ? 0.55 : 1
     }
 
     var canValidate: Bool {
@@ -226,7 +286,7 @@ final class DashboardViewModel: ObservableObject {
     }
 
     var trafficStatusLabel: String {
-        if !processState.isRunning {
+        if !statusProcessState.isRunning {
             return "内核未运行"
         }
         if apiStatus.isConnected {
@@ -262,7 +322,7 @@ final class DashboardViewModel: ObservableObject {
 
     var selectionChainText: String {
         guard !selectionChain.isEmpty else {
-            if processState.isRunning && !apiStatus.isConnected {
+            if statusProcessState.isRunning && !apiStatus.isConnected {
                 return "正在读取当前出口"
             }
             return "启动内核后自动读取"
@@ -365,11 +425,14 @@ final class DashboardViewModel: ObservableObject {
     var canChangeMode: Bool { modeModel.canChangeMode }
 
     var isCoreRunning: Bool {
-        processState.isRunning
+        processState.isRunning && !isBootstrapMode
     }
 
     var systemProxyToggleValue: Bool {
-        isCoreRunning
+        if isBootstrapMode {
+            return false
+        }
+        return isCoreRunning
             ? systemProxyIsManagedActive
             : systemProxyService.desiredEnabled
     }
@@ -377,6 +440,11 @@ final class DashboardViewModel: ObservableObject {
     var systemProxyStatusText: String {
         if systemProxyIsBusy {
             return "处理中"
+        }
+        if isBootstrapMode {
+            return systemProxyService.desiredEnabled
+                ? "启动内核后自动开启"
+                : "启动内核后可开启"
         }
         if !isCoreRunning {
             return systemProxyService.desiredEnabled
@@ -402,6 +470,9 @@ final class DashboardViewModel: ObservableObject {
         if systemProxyIsBusy {
             return .warning
         }
+        if isBootstrapMode {
+            return .inactive
+        }
         if !isCoreRunning {
             return systemProxyService.desiredEnabled ? .warning : .inactive
         }
@@ -426,6 +497,7 @@ final class DashboardViewModel: ObservableObject {
 
     var canToggleSystemProxy: Bool {
         !systemProxyIsBusy
+            && !isBootstrapMode
     }
 
     var localIPDetailText: String {
@@ -507,11 +579,65 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
+    func applyRuntimeConfiguration() {
+        guard canApplyRuntimeConfiguration else { return }
+        actionErrorMessage = nil
+        isApplyingRuntimeConfiguration = true
+        Task {
+            defer { isApplyingRuntimeConfiguration = false }
+            do {
+                try await proxyService.restartWithActiveRuntimeConfiguration()
+            } catch {
+                actionErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
     func stopCore() {
         actionErrorMessage = nil
         Task {
             do {
-                try await proxyService.stopCore()
+                try await proxyService.restartWithBootstrapConfiguration()
+            } catch {
+                actionErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func operateKernelStatus() {
+        if isKernelFileHealthy {
+            restartKernelWithCurrentConfiguration()
+        } else {
+            checkKernelFile()
+        }
+    }
+
+    func checkKernelFile() {
+        guard !isCheckingKernel else { return }
+        actionErrorMessage = nil
+        isCheckingKernel = true
+        Task {
+            await proxyService.verifyCoreInfo()
+            refreshKernelFileHealth(recordValidationIfHealthy: true)
+            isCheckingKernel = false
+        }
+    }
+
+    func restartKernelWithCurrentConfiguration() {
+        guard isKernelFileHealthy, !isRestartingKernel else { return }
+        actionErrorMessage = nil
+        isRestartingKernel = true
+        Task {
+            defer { isRestartingKernel = false }
+            await proxyService.verifyCoreInfo()
+            refreshKernelFileHealth(recordValidationIfHealthy: true)
+            guard isKernelFileHealthy else {
+                actionErrorMessage = binaryInfo.errorMessage
+                    ?? "内核文件不可用，请重新检查或恢复内核文件。"
+                return
+            }
+            do {
+                try await proxyService.restartWithCurrentConfiguration()
             } catch {
                 actionErrorMessage = error.localizedDescription
             }
@@ -723,6 +849,63 @@ final class DashboardViewModel: ObservableObject {
             self.configFileUpdatedAt = file.modifiedAt
             self.localNetworkInfo = network
         }
+    }
+
+    private func startKernelHealthMonitoring() {
+        kernelHealthMonitorTask?.cancel()
+        kernelHealthMonitorTask = Task { [weak self] in
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(nanoseconds: 1_000_000_000)
+                } catch {
+                    return
+                }
+                guard let self else { return }
+                self.refreshKernelFileHealth()
+            }
+        }
+    }
+
+    private func refreshKernelFileHealth(
+        recordValidationIfHealthy: Bool = false
+    ) {
+        let url = binaryInfo.executableURL
+        let exists = fileStorage.fileExists(at: url)
+        let executable = exists && fileStorage.isExecutable(at: url)
+        let marker = kernelFileMarker(at: url)
+        if recordValidationIfHealthy,
+           exists,
+           executable,
+           binaryInfo.errorMessage == nil {
+            validatedKernelFileMarker = marker
+        }
+
+        let markerHasChanged: Bool
+        if let validatedKernelFileMarker {
+            markerHasChanged = marker != validatedKernelFileMarker
+        } else {
+            markerHasChanged = false
+        }
+        let healthy =
+            exists
+            && executable
+            && binaryInfo.errorMessage == nil
+            && !markerHasChanged
+        if isKernelFileHealthy != healthy {
+            isKernelFileHealthy = healthy
+        }
+    }
+
+    private func kernelFileMarker(at url: URL) -> KernelFileMarker? {
+        guard let attributes = try? FileManager.default.attributesOfItem(
+            atPath: url.path
+        ) else {
+            return nil
+        }
+        let modifiedAt = (attributes[.modificationDate] as? Date)?
+            .timeIntervalSince1970 ?? 0
+        let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+        return KernelFileMarker(modifiedAt: modifiedAt, size: size)
     }
 
     private static let profileDateFormatter: DateFormatter = {

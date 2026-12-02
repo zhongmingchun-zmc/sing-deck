@@ -46,7 +46,6 @@ final class ProxiesViewModel: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     private var batchTestTask: Task<Void, Never>?
     private var groupTestTask: Task<Void, Never>?
-    private var hasAutoTestedCurrentConnection = false
 
     private enum DelayTestOutcome {
         case success
@@ -160,10 +159,6 @@ final class ProxiesViewModel: ObservableObject {
             return .measured(delay)
         }
         return .untested
-    }
-
-    func canMeasure(_ node: ProxyNode) -> Bool {
-        isConnected && !isNodeTesting(node)
     }
 
     func compactDelayText(for node: ProxyNode) -> String {
@@ -284,6 +279,10 @@ final class ProxiesViewModel: ObservableObject {
     }
 
     func reconnect() {
+        if clashAPIService.isBootstrapMode {
+            statusMessage = "请先在仪表盘应用当前配置"
+            return
+        }
         clearBanners()
         statusMessage = "正在重新连接 Clash API…"
         clashAPIService.reconnect()
@@ -317,15 +316,21 @@ final class ProxiesViewModel: ObservableObject {
         }
     }
 
-    func measure(node: ProxyNode) {
-        guard canMeasure(node) else { return }
+    func measure(node: ProxyNode, in group: ProxyNode) {
         clearBanners()
         beginLatencyTest(for: node)
         Task {
             defer { endLatencyTest(for: node) }
             do {
-                let delay = try await clashAPIService.measureDelay(proxyName: node.name)
-                statusMessage = "「\(node.name)」延迟：\(delay) ms"
+                let results = try await clashAPIService.measureGroupDelay(
+                    groupName: group.name,
+                    memberNames: members(of: group).map(\.name)
+                )
+                if let delay = results[node.name] {
+                    statusMessage = "「\(node.name)」延迟：\(delay) ms"
+                } else {
+                    statusMessage = "「\(node.name)」测速失败。"
+                }
             } catch {
                 statusMessage = "「\(node.name)」测速失败。"
             }
@@ -532,9 +537,6 @@ final class ProxiesViewModel: ObservableObject {
                     self.isTestingAll = false
                     self.testingGroup = nil
                     self.latencyTestCounts.removeAll()
-                    self.hasAutoTestedCurrentConnection = false
-                } else {
-                    self.startAutoTestIfNeeded(connected: true)
                 }
 
                 if newStatus == .connected,
@@ -548,7 +550,6 @@ final class ProxiesViewModel: ObservableObject {
             .sink { [weak self] newProxies in
                 guard let self else { return }
                 self.applyLiveState(apiNodes: newProxies)
-                self.startAutoTestIfNeeded()
             }
             .store(in: &cancellables)
 
@@ -678,7 +679,6 @@ final class ProxiesViewModel: ObservableObject {
         catalogErrorMessage = nil
         hasLoadedRuntimeCatalog = true
         applyLiveState(apiNodes: clashAPIService.proxies)
-        startAutoTestIfNeeded()
     }
 
     private func merge(
@@ -708,16 +708,4 @@ final class ProxiesViewModel: ObservableObject {
             || normalized.contains("全局")
     }
 
-    private func startAutoTestIfNeeded(connected: Bool? = nil) {
-        let isConnectedNow = connected ?? isConnected
-        guard isConnectedNow, !hasAutoTestedCurrentConnection else {
-            return
-        }
-        guard !nodes.isEmpty else {
-            return
-        }
-
-        hasAutoTestedCurrentConnection = true
-        testAll()
-    }
 }

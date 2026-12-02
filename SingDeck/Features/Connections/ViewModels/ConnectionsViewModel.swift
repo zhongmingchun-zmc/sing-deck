@@ -184,6 +184,10 @@ final class ConnectionsViewModel: ObservableObject {
     }
 
     func refresh() {
+        if clashAPIService.isBootstrapMode {
+            errorMessage = nil
+            return
+        }
         guard !isRefreshing else { return }
         errorMessage = nil
         isRefreshing = true
@@ -198,6 +202,10 @@ final class ConnectionsViewModel: ObservableObject {
     }
 
     func reconnect() {
+        if clashAPIService.isBootstrapMode {
+            errorMessage = nil
+            return
+        }
         errorMessage = nil
         clashAPIService.reconnect()
     }

@@ -173,7 +173,8 @@ struct ConnectionOverviewCard: View {
             DashboardSectionLabel(title: "状态", systemImage: "power")
 
             HStack(spacing: 6) {
-                if viewModel.processState.isRunning || viewModel.processState.isTransitioning {
+                if viewModel.statusProcessState.isRunning
+                    || viewModel.statusProcessState.isTransitioning {
                     Circle()
                         .fill(statusIndicatorColor)
                         .frame(width: 6, height: 6)
@@ -188,7 +189,7 @@ struct ConnectionOverviewCard: View {
             Spacer(minLength: 0)
         }
         .frame(height: 24, alignment: .center)
-        .animation(.easeInOut(duration: 0.28), value: viewModel.processState)
+        .animation(.easeInOut(duration: 0.28), value: viewModel.statusProcessState)
     }
 
     private var powerTile: some View {
@@ -211,7 +212,7 @@ struct ConnectionOverviewCard: View {
                     y: 2
                 )
                 .opacity(
-                    viewModel.processState.isRunning
+                    viewModel.statusProcessState.isRunning
                         ? 1
                         : 0.78
                 )
@@ -223,7 +224,9 @@ struct ConnectionOverviewCard: View {
 
     private var actionButton: some View {
         Button {
-            if viewModel.processState.isRunning {
+            if viewModel.processState.isRunning && viewModel.isBootstrapMode {
+                viewModel.applyRuntimeConfiguration()
+            } else if viewModel.processState.isRunning {
                 viewModel.stopCore()
             } else if viewModel.canStart {
                 viewModel.startCore()
@@ -287,17 +290,8 @@ struct ConnectionOverviewCard: View {
             )
         }
         .buttonStyle(.plain)
-        .disabled(
-            viewModel.processState.isTransitioning
-                || (!viewModel.canStop && !viewModel.canStart)
-        )
-        .opacity(
-            viewModel.processState.isTransitioning
-                || viewModel.canStop
-                || viewModel.canStart
-                ? 1
-                : 0.55
-        )
+        .disabled(viewModel.primaryActionDisabled)
+        .opacity(viewModel.primaryActionOpacity)
         .help(actionHelpText)
         .accessibilityLabel(actionAccessibilityLabel)
     }
@@ -361,7 +355,7 @@ struct ConnectionOverviewCard: View {
     }
 
     private var primaryIdentity: String {
-        switch viewModel.processState {
+        switch viewModel.statusProcessState {
         case .running:
             return viewModel.hasProxySelection
                 ? viewModel.currentNodeName
@@ -380,7 +374,7 @@ struct ConnectionOverviewCard: View {
     }
 
     private var modeHint: String {
-        guard viewModel.processState.isRunning else {
+        guard viewModel.statusProcessState.isRunning else {
             return "未配置"
         }
         guard viewModel.apiStatus.isConnected else {
@@ -397,7 +391,8 @@ struct ConnectionOverviewCard: View {
     }
 
     private var showsStopAppearance: Bool {
-        viewModel.processState.isRunning || viewModel.processState == .stopping
+        viewModel.statusProcessState.isRunning
+            || viewModel.statusProcessState == .stopping
     }
 
     private var launchGradient: [Color] {
@@ -415,7 +410,7 @@ struct ConnectionOverviewCard: View {
     }
 
     private var statusIndicatorColor: Color {
-        switch viewModel.processState {
+        switch viewModel.statusProcessState {
         case .running:
             return .appPositive
         case .starting, .stopping:
@@ -428,7 +423,10 @@ struct ConnectionOverviewCard: View {
     }
 
     private var actionHelpText: String {
-        switch viewModel.processState {
+        if viewModel.isApplyingRuntimeConfiguration {
+            return "正在使用当前运行时配置启动内核"
+        }
+        switch viewModel.statusProcessState {
         case .starting:
             return "sing-box 内核启动中"
         case .stopping:
@@ -436,12 +434,20 @@ struct ConnectionOverviewCard: View {
         case .running:
             return "停止 sing-box 内核"
         default:
+            if viewModel.isBootstrapMode {
+                return viewModel.canApplyRuntimeConfiguration
+                    ? "使用当前运行时配置启动内核"
+                    : "请先在配置页导入并选择配置"
+            }
             return "启动 sing-box 内核"
         }
     }
 
     private var actionAccessibilityLabel: String {
-        switch viewModel.processState {
+        if viewModel.isApplyingRuntimeConfiguration {
+            return "正在使用当前运行时配置启动内核"
+        }
+        switch viewModel.statusProcessState {
         case .starting:
             return "内核启动中"
         case .stopping:
@@ -449,6 +455,11 @@ struct ConnectionOverviewCard: View {
         case .running:
             return "停止内核"
         default:
+            if viewModel.isBootstrapMode {
+                return viewModel.canApplyRuntimeConfiguration
+                    ? "使用当前运行时配置启动内核"
+                    : "请先在配置页导入并选择配置"
+            }
             return "启动内核"
         }
     }
@@ -813,6 +824,9 @@ struct DashboardSystemProxyControlCard: View {
     private var systemProxyHelp: String {
         if let error = viewModel.systemProxyError {
             return error
+        }
+        if viewModel.isBootstrapMode {
+            return viewModel.systemProxyStatusText
         }
         if !viewModel.isCoreRunning {
             return "内核停止时仅保存偏好，启动后自动应用 · \(viewModel.systemProxyEndpointText)"

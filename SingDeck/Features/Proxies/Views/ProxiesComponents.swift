@@ -443,6 +443,7 @@ struct ProxyGroupCard: View {
             ForEach(members) { node in
                 ProxyNodeCard(
                     viewModel: viewModel,
+                    group: liveGroup,
                     node: node,
                     isSelected: viewModel.isSelected(node, in: liveGroup),
                     canSelect: viewModel.canSelect(in: liveGroup)
@@ -459,6 +460,7 @@ struct ProxyGroupCard: View {
 
 struct ProxyNodeCard: View {
     @ObservedObject var viewModel: ProxiesViewModel
+    let group: ProxyNode
     let node: ProxyNode
     let isSelected: Bool
     let canSelect: Bool
@@ -474,26 +476,21 @@ struct ProxyNodeCard: View {
             subtitle: node.type,
             isSelected: isSelected,
             trailing: AnyView(
-                ProxyLatencyBadge(viewModel: viewModel, node: node)
+                ProxyLatencyBadge(viewModel: viewModel, group: group, node: node)
             ),
             trailingReservedWidth: 68,
             trailingIsInteractive: true,
-            accessibilityText: "\(parsedName.title)，\(node.type)",
+            accessibilityText:
+                "\(parsedName.title)，\(node.type)，\(selectionDescription)",
             onSelect: canSelect ? onSelect : nil
         )
         .contextMenu {
             Button {
-                viewModel.measure(node: node)
+                viewModel.measure(node: node, in: group)
             } label: {
                 Label("测试此节点", systemImage: "speedometer")
             }
-            .disabled(!viewModel.canMeasure(node))
         }
-        .accessibilityValue(
-            isSelected
-                ? "已选中"
-                : (canSelect ? "" : "自动选择")
-        )
     }
 
     private var displayTitle: String {
@@ -502,10 +499,18 @@ struct ProxyNodeCard: View {
         }
         return parsedName.title
     }
+
+    private var selectionDescription: String {
+        if isSelected {
+            return "当前选中"
+        }
+        return canSelect ? "可选择" : "自动选择"
+    }
 }
 
 struct ProxyLatencyBadge: View {
     @ObservedObject var viewModel: ProxiesViewModel
+    let group: ProxyNode
     let node: ProxyNode
 
     private var state: ProxyLatencyState {
@@ -514,46 +519,44 @@ struct ProxyLatencyBadge: View {
 
     var body: some View {
         Button {
-            viewModel.measure(node: node)
+            viewModel.measure(node: node, in: group)
         } label: {
-            Group {
-                switch state {
-                case .testing:
+            HStack(spacing: 4) {
+                if state == .testing {
                     AppCircularLoader(
-                        size: 10,
-                        lineWidth: 1.5,
+                        size: 9,
+                        lineWidth: 1.4,
                         color: .appAccent
                     )
-                case .untested:
-                    Image(systemName: "bolt.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.35), radius: 1, y: 0.5)
-                case .timedOut:
-                    Image(systemName: "bolt.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(Color.appNegative)
-                case .measured(let milliseconds):
-                    Text("\(milliseconds) ms")
-                        .font(.system(size: 9, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(
-                            ProxyPageStyle.latencyColor(
-                                for: milliseconds
-                            )
-                        )
-                        .lineLimit(1)
                 }
+
+                Text(viewModel.compactDelayText(for: node))
+                    .font(.appMetadata)
+                    .monospacedDigit()
+                    .foregroundStyle(latencyColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
             }
-            .padding(.top, 10)
             .frame(minWidth: 22, alignment: .trailing)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!viewModel.canMeasure(node))
         .help(helpText)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint("运行延迟测试")
+    }
+
+    private var latencyColor: Color {
+        switch state {
+        case .testing:
+            return .appAccent
+        case .untested:
+            return .appTertiaryText
+        case .timedOut:
+            return .appNegative
+        case .measured(let milliseconds):
+            return ProxyPageStyle.latencyColor(for: milliseconds)
+        }
     }
 
     private var helpText: String {
@@ -585,6 +588,7 @@ struct ProxyLatencyBadge: View {
 
 struct ProxyNodeRowCard: View {
     @ObservedObject var viewModel: ProxiesViewModel
+    let group: ProxyNode
     let node: ProxyNode
     var detail: String
     var isSelected = false
@@ -601,27 +605,21 @@ struct ProxyNodeRowCard: View {
             subtitle: detail,
             isSelected: isSelected,
             trailing: AnyView(
-                ProxyLatencyBadge(viewModel: viewModel, node: node)
+                ProxyLatencyBadge(viewModel: viewModel, group: group, node: node)
             ),
             trailingReservedWidth: 68,
             trailingIsInteractive: true,
-            accessibilityText: "\(parsedName.title)，\(detail)",
+            accessibilityText:
+                "\(parsedName.title)，\(detail)，\(selectionDescription)",
             onSelect: canSelect ? onSelect : nil
         )
-        .frame(maxWidth: .infinity)
         .contextMenu {
             Button {
-                viewModel.measure(node: node)
+                viewModel.measure(node: node, in: group)
             } label: {
                 Label("测试此节点", systemImage: "speedometer")
             }
-            .disabled(!viewModel.canMeasure(node))
         }
-        .accessibilityValue(
-            isSelected
-                ? "已选中"
-                : (canSelect ? "" : "自动选择")
-        )
     }
 
     private var displayTitle: String {
@@ -629,6 +627,13 @@ struct ProxyNodeRowCard: View {
             return "\(emoji) \(parsedName.title)"
         }
         return parsedName.title
+    }
+
+    private var selectionDescription: String {
+        if isSelected {
+            return "当前选中"
+        }
+        return canSelect ? "可选择" : "自动选择"
     }
 }
 

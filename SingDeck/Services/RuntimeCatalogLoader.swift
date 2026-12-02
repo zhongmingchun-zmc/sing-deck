@@ -158,7 +158,9 @@ final class RuntimeCatalogLoader {
 
     private func makePlan() async throws -> Plan {
         let state = proxyService.processState
-        let isCoreActive = state.isRunning || state == .starting
+        let isCoreActive =
+            (state.isRunning || state == .starting)
+            && !proxyService.isBootstrapMode
         let sourceURL = proxyService.activeConfigURL
 
         // 内核运行中目录来自已生成的运行时配置；脚本缺失不应阻断目录读取。

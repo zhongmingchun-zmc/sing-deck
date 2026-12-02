@@ -84,6 +84,22 @@ actor SingBoxAPIClient: ClashAPIClientProtocol {
         }
     }
 
+    func measureGroupDelay(groupName: String, timeoutMilliseconds: Int) async throws -> [String: Int] {
+        let clampedTimeout = max(100, min(timeoutMilliseconds, 60_000))
+        do {
+            let data = try await perform(
+                path: "/group/\(encodedSegment(groupName))/delay",
+                method: "GET",
+                query: [
+                    URLQueryItem(name: "timeout", value: String(clampedTimeout))
+                ]
+            )
+            return try decode([String: Int].self, from: data)
+        } catch let error as ClashAPIError {
+            throw mapDelayError(error)
+        }
+    }
+
     func fetchConnections() async throws -> ConnectionsSnapshot {
         let data = try await perform(path: "/connections", method: "GET")
         return try decode(ConnectionsSnapshot.self, from: data)

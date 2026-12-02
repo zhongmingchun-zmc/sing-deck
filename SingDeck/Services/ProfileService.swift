@@ -71,7 +71,8 @@ final class ProfileService: ObservableObject, ProfileManaging {
     }
 
     var isCoreRunning: Bool {
-        singBoxManager.state.isRunning || singBoxManager.state == .starting
+        (singBoxManager.state.isRunning || singBoxManager.state == .starting)
+            && !singBoxManager.isBootstrapMode
     }
 
     init(
@@ -584,6 +585,9 @@ final class ProfileService: ObservableObject, ProfileManaging {
             oldCoreRunning = singBoxManager.state.isRunning
         } catch {
             reportError("已回滚配置但旧内核重启失败：\(error.localizedDescription)")
+            if !fileStorage.fileExists(at: activeURL) {
+                try? await singBoxManager.startBootstrap()
+            }
         }
 
         await systemProxyCoordinator?.endCoreRestartAndReapply()

@@ -62,7 +62,10 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
     }
 
     var canEnable: Bool {
-        !isTerminating && manager.state.isRunning && !isBusy
+        !isTerminating
+            && manager.state.isRunning
+            && !manager.isBootstrapMode
+            && !isBusy
     }
 
     init(
@@ -101,6 +104,13 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
         persistDesiredEnabled()
 
         if enabled {
+            if manager.isBootstrapMode {
+                desiredEnabled = false
+                persistDesiredEnabled()
+                errorMessage =
+                    SystemProxyError.bootstrapConfigurationActive.localizedDescription
+                return
+            }
             guard manager.state.isRunning else {
                 // 内核未运行：只保存期望状态，启动后自动应用。
                 errorMessage = nil
@@ -128,6 +138,12 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
     }
 
     func refreshStatus() async {
+        if manager.isBootstrapMode {
+            status = .unavailable
+            configuredEndpoint = nil
+            configurationError = nil
+            return
+        }
         await refreshStatusIfNeeded(force: true)
     }
 
@@ -136,6 +152,13 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
         force: Bool = false
     ) async {
         guard !isTerminating else { return }
+        if manager.isBootstrapMode {
+            status = .unavailable
+            configuredEndpoint = nil
+            configurationError = nil
+            lastStatusRefreshAt = Date()
+            return
+        }
         if !force,
            let lastStatusRefreshAt,
            Date().timeIntervalSince(lastStatusRefreshAt) < maximumAge {
@@ -369,6 +392,9 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
 
     private func enable() async throws {
         guard !isTerminating else { return }
+        guard !manager.isBootstrapMode else {
+            throw SystemProxyError.bootstrapConfigurationActive
+        }
         guard !isBusy else {
             throw SystemProxyError.operationInProgress
         }
@@ -502,7 +528,8 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
         }
 
         guard managedActiveBeforeRestart else {
-            // 切换前未开启系统代理：保持现状即可。
+            // 切换前未开启系统代理；如果用户期望开启，按新配置重新尝试。
+            await applyDesiredAfterCoreStarted()
             return
         }
         await reapplyManagedEndpoint()
@@ -592,6 +619,7 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
               !didAutoApplyForCurrentRun,
               !isBusy,
               manager.state.isRunning,
+              !manager.isBootstrapMode,
               !isManagedActive else {
             return
         }
@@ -614,6 +642,11 @@ final class SystemProxyService: ObservableObject, SystemProxyCoordinating {
     }
 
     private func refreshConfiguredEndpoint(_ configURL: URL) {
+        if manager.isBootstrapMode {
+            configuredEndpoint = nil
+            configurationError = nil
+            return
+        }
         do {
             configuredEndpoint = try configurationLoader.load(from: configURL)
             configurationError = nil

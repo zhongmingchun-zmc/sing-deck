@@ -193,6 +193,18 @@ final class AppState: ObservableObject {
         Task {
             await manager.cleanUpResidualManagedProcesses()
             await proxyService.refreshCoreInfo()
+
+            guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1",
+                  manager.binaryInfo.isReady,
+                  manager.state.canStart else {
+                return
+            }
+
+            do {
+                try await manager.startBootstrap()
+            } catch {
+                // state 已置为 failed，UI 会显示。
+            }
         }
     }
 

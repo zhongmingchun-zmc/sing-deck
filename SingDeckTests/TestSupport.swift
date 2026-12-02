@@ -22,6 +22,7 @@ final class TemporaryTestStorage {
 @MainActor
 final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
     @Published var state: SingBoxProcessState = .stopped
+    @Published var isBootstrapMode = false
     @Published var binaryInfo: SingBoxBinaryInfo
     @Published var activeConfigURL: URL
     @Published var effectiveConfigURL: URL
@@ -36,6 +37,7 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
     @Published var lastCheckResult: SingBoxCheckResult?
 
     let defaultConfigURL: URL
+    let bootstrapConfigURL: URL
     let logFileURL: URL
     let appSupportDirectoryURL: URL
     var refreshCount = 0
@@ -49,6 +51,7 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
 
     init(storage: FileStorage) {
         defaultConfigURL = storage.defaultActiveConfigURL
+        bootstrapConfigURL = storage.bootstrapConfigURL
         activeConfigURL = storage.defaultActiveConfigURL
         effectiveConfigURL = storage.defaultActiveConfigURL
         logFileURL = storage.singBoxLogFileURL
@@ -91,6 +94,10 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
         refreshCount += 1
     }
 
+    func verifyBinaryInfo() async {
+        refreshCount += 1
+    }
+
     func setActiveConfigURL(_ url: URL) {
         activeConfigURL = url
         effectiveConfigURL = url
@@ -116,6 +123,7 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
 
     func start() async throws {
         startCount += 1
+        isBootstrapMode = false
         if startFailuresRemaining > 0 {
             startFailuresRemaining -= 1
             state = .failed("模拟内核启动失败")
@@ -126,6 +134,15 @@ final class FakeSingBoxManager: ObservableObject, SingBoxManaging {
             state = .failed(startError.localizedDescription)
             throw startError
         }
+        state = .running(pid: 42, startedAt: Date(timeIntervalSince1970: 1))
+    }
+
+    func startBootstrap() async throws {
+        startCount += 1
+        isBootstrapMode = true
+        runtimeConfigURL = nil
+        effectiveConfigURL = bootstrapConfigURL
+        state = .starting
         state = .running(pid: 42, startedAt: Date(timeIntervalSince1970: 1))
     }
 
@@ -320,6 +337,7 @@ actor FakeClashAPIClient: ClashAPIClientProtocol {
     private(set) var versionFetchCount = 0
     private(set) var proxyFetchCount = 0
     private(set) var selectedMembers: [String: String] = [:]
+    private(set) var groupDelayRequests: [(String, Int)] = []
     private(set) var closedConnectionIDs: [String] = []
     private(set) var closeAllCount = 0
     private var delayShouldFail = false
@@ -367,6 +385,14 @@ actor FakeClashAPIClient: ClashAPIClientProtocol {
             throw ClashAPIError.unauthorized
         }
         return 123
+    }
+
+    func measureGroupDelay(groupName: String, timeoutMilliseconds: Int) async throws -> [String: Int] {
+        if delayShouldFail {
+            throw ClashAPIError.unauthorized
+        }
+        groupDelayRequests.append((groupName, timeoutMilliseconds))
+        return ["测试节点": 123]
     }
 
     func fetchConnections() async throws -> ConnectionsSnapshot {

@@ -40,41 +40,59 @@ struct DashboardView: View {
 
     private var validationButton: some View {
         Button {
-            viewModel.validateConfiguration()
+            viewModel.operateKernelStatus()
         } label: {
             ZStack {
                 Circle()
                     .fill(
                         LinearGradient(
                             colors: [
-                                validationColor.opacity(0.9),
-                                validationColor
+                                kernelStatusColor.opacity(0.9),
+                                kernelStatusColor
                             ],
                             startPoint: .top,
                             endPoint: .bottom
                         )
                     )
                     .shadow(
-                        color: validationColor.opacity(0.3),
+                        color: kernelStatusColor.opacity(0.3),
                         radius: 10,
                         y: 5
                     )
 
-                if viewModel.isValidating {
+                if viewModel.isCheckingKernel || viewModel.isRestartingKernel {
                     ProgressView()
                         .controlSize(.small)
                         .tint(.white)
                 } else {
-                    Image(systemName: validationIcon)
+                    Image(systemName: kernelStatusIcon)
                         .font(.system(size: AppDashboardIcon.toolbarAction, weight: .bold))
                         .foregroundStyle(.white)
+                        .id(kernelStatusIcon)
+                        .transition(
+                            .scale(scale: 0.72)
+                                .combined(with: .opacity)
+                        )
                 }
             }
             .frame(width: 44, height: 44)
+            .animation(
+                .easeInOut(duration: 0.22),
+                value: viewModel.isKernelFileHealthy
+            )
         }
         .buttonStyle(.plain)
-        .disabled(!viewModel.canValidate)
-        .help("使用 sing-box 校验当前配置")
+        .disabled(!viewModel.canOperateKernelStatus)
+        .help(
+            viewModel.isKernelFileHealthy
+                ? "点击重启内核"
+                : "重新检查内核"
+        )
+        .accessibilityLabel(
+            viewModel.isKernelFileHealthy
+                ? "内核文件正常，点击重启内核"
+                : "内核文件异常，点击重新检查"
+        )
         .contextMenu {
             Button {
                 viewModel.refreshDashboard()
@@ -214,30 +232,12 @@ struct DashboardView: View {
         }
     }
 
-    private var validationColor: Color {
-        switch viewModel.configValidationStyle {
-        case .positive:
-            return .appPositive
-        case .negative:
-            return .appNegative
-        case .warning:
-            return .appWarning
-        case .inactive, .info:
-            return .appTertiaryText
-        }
+    private var kernelStatusColor: Color {
+        viewModel.isKernelFileHealthy ? .appPositive : .appNegative
     }
 
-    private var validationIcon: String {
-        switch viewModel.configValidationStyle {
-        case .positive:
-            return "checkmark"
-        case .negative:
-            return "xmark"
-        case .warning:
-            return "exclamationmark"
-        case .inactive, .info:
-            return "checkmark"
-        }
+    private var kernelStatusIcon: String {
+        viewModel.isKernelFileHealthy ? "checkmark" : "xmark"
     }
 }
 
