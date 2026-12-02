@@ -1,0 +1,720 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SingDeck 架构总览",
+    "locale": "zh-CN",
+    "output": ".archify/architecture-singdeck-20261202-151500/singdeck-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/zhongmingchun-zmc/sing-deck.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "485d04af8a84a0e6d09a90b4681c63ce6e1face1"
+    }
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "用户",
+      "sublabel": "macOS 桌面",
+      "icon": "person",
+      "pos": [
+        500,
+        40
+      ],
+      "size": [
+        160,
+        60
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/App/Shell/MainWindowView.swift",
+          "line": 8,
+          "end_line": 14,
+          "label": "主窗口"
+        }
+      ]
+    },
+    {
+      "id": "remote-https",
+      "type": "external",
+      "label": "外部 HTTPS 服务",
+      "sublabel": "订阅 · Geo manifest",
+      "icon": "cloud",
+      "pos": [
+        950,
+        740
+      ],
+      "size": [
+        180,
+        60
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Services/ProfileService.swift",
+          "line": 155,
+          "end_line": 178,
+          "label": "远程订阅导入"
+        },
+        {
+          "path": "SingDeck/Infrastructure/Geo/GeoResourceDownloader.swift",
+          "line": 24,
+          "end_line": 37,
+          "label": "Geo 下载"
+        }
+      ]
+    },
+    {
+      "id": "macos-proxy",
+      "type": "external",
+      "label": "macOS 网络服务",
+      "sublabel": "/usr/sbin/networksetup",
+      "icon": "external",
+      "pos": [
+        760,
+        740
+      ],
+      "size": [
+        180,
+        60
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Infrastructure/SystemProxy/NetworksetupSystemProxyClient.swift",
+          "line": 16,
+          "end_line": 31,
+          "label": "networksetup 封装"
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "SwiftUI 界面层",
+      "sublabel": "主窗口 · 六页面 · DesignSystem",
+      "tag": "表现层",
+      "pos": [
+        40,
+        140
+      ],
+      "size": [
+        1090,
+        80
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/App/Shell/MainWindowView.swift",
+          "line": 8,
+          "end_line": 22,
+          "label": "窗口骨架"
+        },
+        {
+          "path": "SingDeck/App/AppRouter.swift",
+          "line": 7,
+          "end_line": 27,
+          "label": "分区路由"
+        },
+        {
+          "path": "SingDeck/App/AppSection.swift",
+          "line": 8,
+          "end_line": 20,
+          "label": "六个分区"
+        }
+      ]
+    },
+    {
+      "id": "vm-dashboard",
+      "type": "backend",
+      "label": "DashboardViewModel",
+      "sublabel": "聚合内核 / 流量 / 代理 / 诊断状态",
+      "tag": "ViewModel",
+      "pos": [
+        40,
+        280
+      ],
+      "size": [
+        560,
+        80
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Features/Dashboard/ViewModels/DashboardViewModel.swift",
+          "line": 6,
+          "end_line": 90,
+          "label": "依赖聚合"
+        }
+      ]
+    },
+    {
+      "id": "vm-pages",
+      "type": "backend",
+      "label": "页面 ViewModel 层",
+      "sublabel": "配置 · 覆写 · 代理 · 连接 · 设置",
+      "tag": "ViewModel",
+      "pos": [
+        620,
+        280
+      ],
+      "size": [
+        510,
+        80
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Features/Profiles/ViewModels/ProfilesViewModel.swift",
+          "line": 7,
+          "end_line": 50,
+          "label": "配置页"
+        },
+        {
+          "path": "SingDeck/Features/Proxies/ViewModels/ProxiesViewModel.swift",
+          "line": 12,
+          "end_line": 45,
+          "label": "代理页"
+        },
+        {
+          "path": "SingDeck/Features/Settings/ViewModels/SettingsViewModel.swift",
+          "line": 94,
+          "end_line": 130,
+          "label": "设置页"
+        }
+      ]
+    },
+    {
+      "id": "proxy-service",
+      "type": "backend",
+      "label": "内核状态服务",
+      "sublabel": "ProxyService · CoreStatusModel",
+      "tag": "Service",
+      "pos": [
+        40,
+        420
+      ],
+      "size": [
+        210,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Services/ProxyService.swift",
+          "line": 1,
+          "end_line": 77,
+          "label": "状态转发"
+        },
+        {
+          "path": "SingDeck/Services/CoreStatusModel.swift",
+          "line": 1,
+          "end_line": 28,
+          "label": "共享只读状态"
+        }
+      ]
+    },
+    {
+      "id": "clash-service",
+      "type": "backend",
+      "label": "Clash API 服务",
+      "sublabel": "节点 · 连接 · 流量 · 延迟",
+      "tag": "Service",
+      "pos": [
+        270,
+        420
+      ],
+      "size": [
+        210,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Services/ClashAPIService.swift",
+          "line": 1,
+          "end_line": 67,
+          "label": "API 生命周期"
+        }
+      ]
+    },
+    {
+      "id": "system-proxy-service",
+      "type": "backend",
+      "label": "系统代理服务",
+      "sublabel": "快照 · 应用 · 恢复",
+      "tag": "Service",
+      "pos": [
+        500,
+        420
+      ],
+      "size": [
+        210,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Services/SystemProxyService.swift",
+          "line": 1,
+          "end_line": 80,
+          "label": "系统代理状态"
+        }
+      ]
+    },
+    {
+      "id": "config-service",
+      "type": "backend",
+      "label": "配置子系统",
+      "sublabel": "配置 · 覆写 · 运行时生成",
+      "tag": "Service",
+      "pos": [
+        730,
+        420
+      ],
+      "size": [
+        190,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Services/ProfileService.swift",
+          "line": 155,
+          "end_line": 196,
+          "label": "配置导入"
+        },
+        {
+          "path": "SingDeck/Services/RuntimeConfigurationService.swift",
+          "line": 1,
+          "end_line": 78,
+          "label": "运行时生成"
+        },
+        {
+          "path": "SingDeck/Services/OverridesService.swift",
+          "line": 6,
+          "end_line": 40,
+          "label": "覆写脚本"
+        }
+      ]
+    },
+    {
+      "id": "geo-service",
+      "type": "backend",
+      "label": "Geo 资源服务",
+      "sublabel": "内置安装 · 下载 · manifest",
+      "tag": "Service",
+      "pos": [
+        950,
+        420
+      ],
+      "size": [
+        180,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Services/GeoResourceService.swift",
+          "line": 1,
+          "end_line": 59,
+          "label": "资源准备"
+        }
+      ]
+    },
+    {
+      "id": "singbox-manager",
+      "type": "backend",
+      "label": "SingBoxManager",
+      "sublabel": "Process · 启动 · 停止 · 日志 · 校验",
+      "tag": "Infrastructure",
+      "pos": [
+        40,
+        580
+      ],
+      "size": [
+        180,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Infrastructure/SingBox/SingBoxManager.swift",
+          "line": 303,
+          "end_line": 390,
+          "label": "启动流程"
+        },
+        {
+          "path": "SingDeck/Infrastructure/SingBox/SingBoxProcess.swift",
+          "line": 25,
+          "end_line": 70,
+          "label": "进程封装"
+        }
+      ]
+    },
+    {
+      "id": "clash-client",
+      "type": "backend",
+      "label": "Clash API 客户端",
+      "sublabel": "HTTP + WebSocket",
+      "tag": "Infrastructure",
+      "pos": [
+        230,
+        580
+      ],
+      "size": [
+        180,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Infrastructure/API/SingBoxAPIClient.swift",
+          "line": 1,
+          "end_line": 54,
+          "label": "HTTP 端点"
+        },
+        {
+          "path": "SingDeck/Infrastructure/API/ClashAPIWebSocketClient.swift",
+          "line": 11,
+          "end_line": 39,
+          "label": "WebSocket 连接"
+        }
+      ]
+    },
+    {
+      "id": "config-tools",
+      "type": "backend",
+      "label": "配置转换与构建",
+      "sublabel": "Clash YAML · DNS · Geo 绑定",
+      "tag": "Infrastructure",
+      "pos": [
+        420,
+        580
+      ],
+      "size": [
+        180,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Infrastructure/Clash/ClashSubscriptionConverter.swift",
+          "line": 32,
+          "end_line": 45,
+          "label": "订阅转换"
+        },
+        {
+          "path": "SingDeck/Infrastructure/Config/DNSConfigurationBuilder.swift",
+          "line": 9,
+          "end_line": 35,
+          "label": "DNS 构建"
+        },
+        {
+          "path": "SingDeck/Infrastructure/Config/GeoResourceBinder.swift",
+          "line": 10,
+          "end_line": 30,
+          "label": "Geo 绑定"
+        }
+      ]
+    },
+    {
+      "id": "networksetup-client",
+      "type": "backend",
+      "label": "Networksetup 客户端",
+      "sublabel": "系统代理命令封装",
+      "tag": "Infrastructure",
+      "pos": [
+        610,
+        580
+      ],
+      "size": [
+        180,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Infrastructure/SystemProxy/NetworksetupSystemProxyClient.swift",
+          "line": 16,
+          "end_line": 55,
+          "label": "命令执行"
+        }
+      ]
+    },
+    {
+      "id": "file-storage",
+      "type": "backend",
+      "label": "FileStorage",
+      "sublabel": "目录 · 原子写入 · 偏好",
+      "tag": "Infrastructure",
+      "pos": [
+        800,
+        580
+      ],
+      "size": [
+        160,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Infrastructure/Storage/FileStorage.swift",
+          "line": 3,
+          "end_line": 95,
+          "label": "目录与根路径"
+        }
+      ]
+    },
+    {
+      "id": "local-store",
+      "type": "database",
+      "label": "本地 JSON 存储",
+      "sublabel": "~/Library/Application Support/SingDeck",
+      "icon": "database",
+      "pos": [
+        300,
+        740
+      ],
+      "size": [
+        240,
+        64
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Infrastructure/Storage/FileStorage.swift",
+          "line": 3,
+          "end_line": 84,
+          "label": "子目录布局"
+        },
+        {
+          "path": "SingDeck/Infrastructure/Storage/FileStorage.swift",
+          "line": 86,
+          "end_line": 95,
+          "label": "根路径"
+        }
+      ]
+    },
+    {
+      "id": "singbox-kernel",
+      "type": "backend",
+      "label": "sing-box 内核",
+      "sublabel": "1.14.5 · 端口由配置决定",
+      "tag": "独立可执行进程",
+      "pos": [
+        40,
+        740
+      ],
+      "size": [
+        220,
+        72
+      ],
+      "sources": [
+        {
+          "path": "SingDeck/Infrastructure/SingBox/SingBoxManager.swift",
+          "line": 367,
+          "end_line": 375,
+          "label": "run 命令"
+        },
+        {
+          "path": "SingDeck/Infrastructure/SingBox/SingBoxManager.swift",
+          "line": 95,
+          "end_line": 121,
+          "label": "内置内核安装"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "SingDeck.app 主进程",
+      "wraps": [
+        "ui",
+        "vm-dashboard",
+        "vm-pages",
+        "proxy-service",
+        "clash-service",
+        "system-proxy-service",
+        "config-service",
+        "geo-service",
+        "singbox-manager",
+        "clash-client",
+        "config-tools",
+        "networksetup-client",
+        "file-storage"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "sing-box 子进程",
+      "wraps": [
+        "singbox-kernel"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-ui",
+      "from": "user",
+      "to": "ui",
+      "label": "操作主窗口",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ui-dashboard",
+      "from": "ui",
+      "to": "vm-dashboard",
+      "label": "仪表盘"
+    },
+    {
+      "id": "ui-pages",
+      "from": "ui",
+      "to": "vm-pages",
+      "label": "其余五个页面"
+    },
+    {
+      "id": "dashboard-proxy",
+      "from": "vm-dashboard",
+      "to": "proxy-service",
+      "label": "内核状态"
+    },
+    {
+      "id": "dashboard-clash",
+      "from": "vm-dashboard",
+      "to": "clash-service",
+      "label": "流量 / 连接 / 节点"
+    },
+    {
+      "id": "dashboard-sysproxy",
+      "from": "vm-dashboard",
+      "to": "system-proxy-service",
+      "label": "代理状态"
+    },
+    {
+      "id": "pages-config",
+      "from": "vm-pages",
+      "to": "config-service",
+      "label": "配置与覆写"
+    },
+    {
+      "id": "pages-clash",
+      "from": "vm-pages",
+      "to": "clash-service",
+      "label": "节点 / 延迟 / 连接"
+    },
+    {
+      "id": "pages-geo",
+      "from": "vm-pages",
+      "to": "geo-service",
+      "label": "Geo 管理"
+    },
+    {
+      "id": "config-manager",
+      "from": "config-service",
+      "to": "singbox-manager",
+      "label": "校验 / 启停内核"
+    },
+    {
+      "id": "config-tools-edge",
+      "from": "config-service",
+      "to": "config-tools",
+      "label": "YAML / DNS / Geo"
+    },
+    {
+      "id": "config-remote",
+      "from": "config-service",
+      "to": "remote-https",
+      "label": "下载订阅"
+    },
+    {
+      "id": "proxy-manager",
+      "from": "proxy-service",
+      "to": "singbox-manager",
+      "label": "状态 / 启停"
+    },
+    {
+      "id": "clash-manager",
+      "from": "clash-service",
+      "to": "singbox-manager",
+      "label": "订阅进程状态"
+    },
+    {
+      "id": "clash-client-edge",
+      "from": "clash-service",
+      "to": "clash-client",
+      "label": "HTTP / WS"
+    },
+    {
+      "id": "sysproxy-client",
+      "from": "system-proxy-service",
+      "to": "networksetup-client",
+      "label": "apply / restore"
+    },
+    {
+      "id": "geo-remote",
+      "from": "geo-service",
+      "to": "remote-https",
+      "label": "下载 Geo"
+    },
+    {
+      "id": "manager-kernel",
+      "from": "singbox-manager",
+      "to": "singbox-kernel",
+      "label": "Process 启动 / 信号"
+    },
+    {
+      "id": "client-kernel",
+      "from": "clash-client",
+      "to": "singbox-kernel",
+      "label": "Clash API HTTP / WS"
+    },
+    {
+      "id": "storage-disk",
+      "from": "file-storage",
+      "to": "local-store",
+      "label": "原子读写"
+    },
+    {
+      "id": "networksetup-macos",
+      "from": "networksetup-client",
+      "to": "macos-proxy",
+      "label": "networksetup 命令"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "运行边界",
+      "items": [
+        "单 Xcode Target：UI、ViewModel、Service、Infrastructure 同处一个 App 进程",
+        "sing-box 由 Foundation.Process 启动为独立子进程，不是项目内的 HTTP 后端",
+        "无 XPC、Network Extension 或本地服务端；Clash API 地址由配置的 external_controller 决定（文档示例 127.0.0.1:9090）"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "配置子系统",
+      "items": [
+        "ProfileService 负责导入、远程订阅转换、校验、切换与备份",
+        "OverridesService 管理 JavaScriptCore 覆写脚本，RuntimeConfigurationService 生成运行时配置",
+        "active.json → 覆写 → Geo 绑定 → DNS 覆写 → active-runtime.json，预览与启动共用同一生成函数"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "状态与实时数据",
+      "items": [
+        "ProxyService 只转发 SingBoxManager 状态，不复制事实源",
+        "ClashAPIService 通过 HTTP 拉取版本、配置、节点和连接，通过 WebSocket 订阅 /traffic 与 /connections",
+        "WebSocket 断线按 0.5s → 1s → 2s → 4s → 5s 上限退避重连"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "持久化",
+      "items": [
+        "ProfileService、OverridesService、RuntimeConfigurationService、SystemProxyService、GeoResourceService 通过 FileStorage 读写本地文件",
+        "Application Support/SingDeck 下保存 core、configs、profiles、overrides、geo、logs、cache",
+        "系统代理开启前保存快照，停止内核或退出应用时恢复；当前配置路径存于 UserDefaults"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "分层与测试",
+      "items": [
+        "Core/Models、Errors、Protocols 是跨层契约，已抽象 SingBoxManaging、ProfileManaging、ClashAPIClientProtocol 等协议",
+        "多数 Service 仍直接依赖具体 Infrastructure，AppState 是集中组合根",
+        "SingDeckTests 已有 17 个测试源文件（XCTest Target），覆盖运行时配置、进程状态与系统代理恢复等边界"
+      ]
+    }
+  ]
+}

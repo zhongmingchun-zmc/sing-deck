@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "917cb835-0bd5-411d-990e-f86d353d785c",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/sessions/jolly-confident-fermi4b08c6/archify-work/.archify/architecture-singdeck-20261202-151500/candidate.json",
+  "output": "/sessions/jolly-confident-fermi4b08c6/archify-work/.archify/architecture-singdeck-20261202-151500/singdeck-architecture.html",
+  "specification": {
+    "sha256": "e2b47b1fbc777efc9760bb3c5116e171298467495138f4edd74d9e75cead42a9",
+    "bytes": 17249
+  },
+  "artifact": {
+    "sha256": "23019dcae0fd4942f4d26e22200858ae8df9ee16ce02076476dcd61f3027900d",
+    "bytes": 990718
+  }
+}

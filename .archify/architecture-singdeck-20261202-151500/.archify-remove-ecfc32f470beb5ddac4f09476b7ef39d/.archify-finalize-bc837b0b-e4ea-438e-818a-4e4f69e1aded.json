@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "running",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-02T07:04:18.487Z",
+  "specification": {
+    "path": "/sessions/jolly-confident-fermi4b08c6/mnt/sing-deck/.archify/architecture-singdeck-20261202-151500/candidate.json",
+    "sha256": "805a7510bdf2bf17b6d1f36595bae83fd66589173d8f52106055adb11261455c",
+    "bytes": 17896
+  },
+  "artifact": {
+    "path": "/sessions/jolly-confident-fermi4b08c6/mnt/sing-deck/.archify/architecture-singdeck-20261202-151500/singdeck-architecture.html"
+  },
+  "stages": {},
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/sessions/jolly-confident-fermi4b08c6/mnt/sing-deck/.archify/architecture-singdeck-20261202-151500/singdeck-architecture.finalize.json",
+    "summaryReceipt": "/sessions/jolly-confident-fermi4b08c6/mnt/sing-deck/.archify/architecture-singdeck-20261202-151500/singdeck-architecture.finalize-summary.json"
+  },
+  "visualReview": "not-requested"
+}

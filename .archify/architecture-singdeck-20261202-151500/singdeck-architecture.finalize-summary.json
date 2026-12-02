@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "skipped",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/sessions/jolly-confident-fermi4b08c6/archify-work/.archify/architecture-singdeck-20261202-151500/candidate.json",
+    "sha256": "e2b47b1fbc777efc9760bb3c5116e171298467495138f4edd74d9e75cead42a9",
+    "bytes": 17249
+  },
+  "artifact": {
+    "path": "/sessions/jolly-confident-fermi4b08c6/archify-work/.archify/architecture-singdeck-20261202-151500/singdeck-architecture.html",
+    "sha256": "23019dcae0fd4942f4d26e22200858ae8df9ee16ce02076476dcd61f3027900d",
+    "bytes": 990718
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "skipped"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/chrome-unavailable",
+      "severity": "warning",
+      "message": "No supported browser found. Install Chrome/Chromium (or Microsoft Edge), or set ARCHIFY_CHROME to its executable path.",
+      "subject": {
+        "artifact": "/sessions/jolly-confident-fermi4b08c6/archify-work/.archify/architecture-singdeck-20261202-151500/singdeck-architecture.html"
+      },
+      "evidence": {
+        "executable": null
+      },
+      "supportedFixes": [
+        "set ARCHIFY_CHROME to a Chrome/Chromium executable (or Microsoft Edge) and rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/sessions/jolly-confident-fermi4b08c6/archify-work/.archify/architecture-singdeck-20261202-151500/review-2/singdeck-architecture.finalize.json",
+    "summaryReceipt": "/sessions/jolly-confident-fermi4b08c6/archify-work/.archify/architecture-singdeck-20261202-151500/review-2/singdeck-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/sessions/jolly-confident-fermi4b08c6/archify-work/.archify/architecture-singdeck-20261202-151500/review-2/singdeck-architecture.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-02T07:04:29.508Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1100,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}
