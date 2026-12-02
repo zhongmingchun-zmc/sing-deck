@@ -343,7 +343,8 @@ struct ConnectionsView: View {
                         .frame(height: 30)
                         .appGlassSurface(
                             cornerRadius: 15,
-                            isInteractive: true
+                            isInteractive: true,
+                            usesGlass: true
                         )
                     }
                     .buttonStyle(.plain)
@@ -396,7 +397,8 @@ struct ConnectionsView: View {
             .frame(height: 30)
             .appGlassSurface(
                 cornerRadius: 15,
-                isInteractive: true
+                isInteractive: true,
+                usesGlass: true
             )
         }
         .menuStyle(.borderlessButton)
@@ -691,7 +693,8 @@ private struct ConnectionEmptyState: View {
                     .appGlassSurface(
                         cornerRadius: 15,
                         tint: Color.appAccent.opacity(0.08),
-                        isInteractive: true
+                        isInteractive: true,
+                        usesGlass: true
                     )
                 }
                 .buttonStyle(.plain)

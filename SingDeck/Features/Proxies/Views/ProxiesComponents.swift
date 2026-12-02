@@ -352,7 +352,8 @@ struct ProxyGroupCard: View {
                             .frame(width: 22, height: 22)
                             .appGlassSurface(
                                 cornerRadius: 11,
-                                isInteractive: true
+                                isInteractive: true,
+                                usesGlass: true
                             )
                     }
                 }
@@ -385,7 +386,11 @@ struct ProxyGroupCard: View {
                 }
             }
             .frame(width: 22, height: 22)
-            .appGlassSurface(cornerRadius: 11, isInteractive: true)
+            .appGlassSurface(
+                cornerRadius: 11,
+                isInteractive: true,
+                usesGlass: true
+            )
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -409,7 +414,11 @@ struct ProxyGroupCard: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(Color.appSecondaryText)
                 .frame(width: 22, height: 22)
-                .appGlassSurface(cornerRadius: 11, isInteractive: true)
+                .appGlassSurface(
+                    cornerRadius: 11,
+                    isInteractive: true,
+                    usesGlass: true
+                )
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

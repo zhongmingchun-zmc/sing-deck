@@ -12,7 +12,7 @@ struct GeoResourceSettingsSection: View {
             tint: .appInfo,
             isExpanded: $isExpanded
         ) {
-            LiquidGlassGroup(spacing: 6) {
+            LiquidGlassGroup(spacing: 6, usesGlass: true) {
                 HStack(spacing: 6) {
                     PageGlassIconButton(
                         systemName: "arrow.triangle.2.circlepath",

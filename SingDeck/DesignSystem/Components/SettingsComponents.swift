@@ -96,7 +96,8 @@ struct SettingsSectionCard<Content: View, Trailing: View>: View {
                             .frame(width: 22, height: 22)
                             .appGlassSurface(
                                 cornerRadius: 11,
-                                isInteractive: true
+                                isInteractive: true,
+                                usesGlass: true
                             )
                             .contentShape(Circle())
                     }

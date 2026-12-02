@@ -58,7 +58,8 @@ struct PageGlassIconButton: View {
                 .appGlassSurface(
                     cornerRadius: size / 2,
                     tint: isActive ? Color.appAccent.opacity(0.13) : nil,
-                    isInteractive: true
+                    isInteractive: true,
+                    usesGlass: true
                 )
                 .contentShape(Circle())
         }

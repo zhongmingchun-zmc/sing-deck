@@ -112,17 +112,20 @@ struct LiquidGlassSurface<Content: View>: View {
     let cornerRadius: CGFloat
     let tint: Color?
     let isInteractive: Bool
+    let usesGlass: Bool
     private let content: Content
 
     init(
         cornerRadius: CGFloat = AppRadius.card,
         tint: Color? = nil,
         isInteractive: Bool = false,
+        usesGlass: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.cornerRadius = cornerRadius
         self.tint = tint
         self.isInteractive = isInteractive
+        self.usesGlass = usesGlass
         self.content = content()
     }
 
@@ -130,7 +133,8 @@ struct LiquidGlassSurface<Content: View>: View {
         content.appGlassSurface(
             cornerRadius: cornerRadius,
             tint: tint,
-            isInteractive: isInteractive
+            isInteractive: isInteractive,
+            usesGlass: usesGlass
         )
     }
 }
@@ -138,16 +142,22 @@ struct LiquidGlassSurface<Content: View>: View {
 /// 让相邻玻璃控件共享折射与融合效果。
 struct LiquidGlassGroup<Content: View>: View {
     let spacing: CGFloat
+    let usesGlass: Bool
     private let content: Content
 
-    init(spacing: CGFloat = 10, @ViewBuilder content: () -> Content) {
+    init(
+        spacing: CGFloat = 10,
+        usesGlass: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
         self.spacing = spacing
+        self.usesGlass = usesGlass
         self.content = content()
     }
 
     @ViewBuilder
     var body: some View {
-        if #available(macOS 26.0, *) {
+        if #available(macOS 26.0, *), usesGlass {
             GlassEffectContainer(spacing: spacing) {
                 content
             }
@@ -161,13 +171,15 @@ extension View {
     func appGlassSurface(
         cornerRadius: CGFloat = AppRadius.card,
         tint: Color? = nil,
-        isInteractive: Bool = false
+        isInteractive: Bool = false,
+        usesGlass: Bool = false
     ) -> some View {
         modifier(
             LiquidGlassSurfaceModifier(
                 cornerRadius: cornerRadius,
                 tint: tint,
-                isInteractive: isInteractive
+                isInteractive: isInteractive,
+                usesGlass: usesGlass
             )
         )
     }
@@ -177,9 +189,10 @@ private struct LiquidGlassSurfaceModifier: ViewModifier {
     let cornerRadius: CGFloat
     let tint: Color?
     let isInteractive: Bool
+    let usesGlass: Bool
 
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
+        if #available(macOS 26.0, *), usesGlass {
             content.glassEffect(resolvedGlass, in: surfaceShape)
         } else {
             content

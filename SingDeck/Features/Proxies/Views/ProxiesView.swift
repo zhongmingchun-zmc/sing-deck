@@ -47,7 +47,7 @@ struct ProxiesView: View {
     }
 
     private var headerActions: some View {
-        LiquidGlassGroup(spacing: 6) {
+        LiquidGlassGroup(spacing: 6, usesGlass: true) {
             HStack(spacing: 6) {
                 PageGlassIconButton(
                     systemName: allVisibleGroupsExpanded

@@ -173,7 +173,7 @@ struct AppGlassTabBar<Item: Hashable>: View {
     let helpText: (Item) -> String
 
     var body: some View {
-        LiquidGlassGroup(spacing: 6) {
+        LiquidGlassGroup(spacing: 6, usesGlass: true) {
             HStack(spacing: 6) {
                 ForEach(items, id: \.self) { item in
                     tab(for: item)
@@ -220,7 +220,8 @@ struct AppGlassTabBar<Item: Hashable>: View {
                 tint: selection == item
                     ? Color.appAccent.opacity(0.13)
                     : nil,
-                isInteractive: true
+                isInteractive: true,
+                usesGlass: true
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
