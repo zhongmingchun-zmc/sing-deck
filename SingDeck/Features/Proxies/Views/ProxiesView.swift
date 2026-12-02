@@ -80,14 +80,7 @@ struct ProxiesView: View {
                         viewModel.testAll()
                     }
                 }
-                .disabled(
-                    !viewModel.isTestingAll
-                        && (
-                            !viewModel.isConnected
-                                || viewModel.nodes.isEmpty
-                                || viewModel.testingGroup != nil
-                        )
-                )
+                .disabled(!viewModel.isTestingAll && !viewModel.canTestAll)
 
                 PageGlassIconButton(
                     systemName: isSearching ? "xmark" : "magnifyingglass",
@@ -162,12 +155,7 @@ struct ProxiesView: View {
                 systemImage: viewModel.isTestingAll
                     ? "stop.circle"
                     : "speedometer",
-                isDisabled: !viewModel.isTestingAll
-                    && (
-                        !viewModel.isConnected
-                            || viewModel.nodes.isEmpty
-                            || viewModel.testingGroup != nil
-                    )
+                isDisabled: !viewModel.isTestingAll && !viewModel.canTestAll
             ) {
                 if viewModel.isTestingAll {
                     viewModel.cancelTestingAll()

@@ -79,6 +79,7 @@
 		D0A001000000000000000008 /* DiagnosticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000008 /* DiagnosticsService.swift */; };
 		D0A001000000000000000009 /* ProxiesComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A002000000000000000009 /* ProxiesComponents.swift */; };
 		D0B002000000000000000001 /* OverrideScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000001 /* OverrideScript.swift */; };
+		D0F9B1000000000000000002 /* ProxyPageApplicationServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F9B1000000000000000001 /* ProxyPageApplicationServices.swift */; };
 		D0B002000000000000000002 /* OverrideError.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000002 /* OverrideError.swift */; };
 		D0B002000000000000000003 /* JSONDocumentFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000003 /* JSONDocumentFormatter.swift */; };
 		D0B002000000000000000004 /* OverridesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B001000000000000000004 /* OverridesService.swift */; };
@@ -230,6 +231,7 @@
 		D0A002000000000000000008 /* DiagnosticsService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DiagnosticsService.swift"; sourceTree = "<group>"; };
 		D0A002000000000000000009 /* ProxiesComponents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ProxiesComponents.swift"; sourceTree = "<group>"; };
 		D0B001000000000000000001 /* OverrideScript.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideScript.swift"; sourceTree = "<group>"; };
+		D0F9B1000000000000000001 /* ProxyPageApplicationServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyPageApplicationServices.swift; sourceTree = "<group>"; };
 		D0B001000000000000000002 /* OverrideError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverrideError.swift"; sourceTree = "<group>"; };
 		D0B001000000000000000003 /* JSONDocumentFormatter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "JSONDocumentFormatter.swift"; sourceTree = "<group>"; };
 		D0B001000000000000000004 /* OverridesService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "OverridesService.swift"; sourceTree = "<group>"; };
@@ -689,6 +691,7 @@
 				91939A081605C90358E93DBC /* SingBoxConfig.swift */,
 				3AED74BDF1800C389DFB7E3C /* SingBoxLogReader.swift */,
 				8FCD9ADB06DA8985305A491C /* SingBoxManager.swift */,
+				D0F9B1000000000000000001 /* ProxyPageApplicationServices.swift */,
 				D0C001000000000000000001 /* SingBoxResidualProcessDetector.swift */,
 				D0A002000000000000000007 /* SingBoxConfigurationInspector.swift */,
 				D0C102000000000000000005 /* ProxyGroupOrderInspecting.swift */,
@@ -966,6 +969,7 @@
 				57D1B53C5A95B2E16A8F2608 /* SingBoxConfig.swift in Sources */,
 				72736A5EF6BD6AED23A673B8 /* SingBoxLogReader.swift in Sources */,
 				58A71DB884460961CEE2DA00 /* SingBoxManager.swift in Sources */,
+				D0F9B1000000000000000002 /* ProxyPageApplicationServices.swift in Sources */,
 				D0C002000000000000000001 /* SingBoxResidualProcessDetector.swift in Sources */,
 				816CE1FB323573623B286649 /* ProxyService.swift in Sources */,
 				A56029B2A5F2493A4A0879F2 /* DashboardViewModel.swift in Sources */,
@@ -1074,6 +1078,7 @@
 				57D1B53C5A95B2E16A8F2608 /* SingBoxConfig.swift in Sources */,
 				72736A5EF6BD6AED23A673B8 /* SingBoxLogReader.swift in Sources */,
 				58A71DB884460961CEE2DA00 /* SingBoxManager.swift in Sources */,
+				D0F9B1000000000000000002 /* ProxyPageApplicationServices.swift in Sources */,
 				D0C002000000000000000001 /* SingBoxResidualProcessDetector.swift in Sources */,
 				816CE1FB323573623B286649 /* ProxyService.swift in Sources */,
 				9C81FAD0ECDC873499C50007 /* ConfigProfile.swift in Sources */,

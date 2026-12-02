@@ -551,6 +551,77 @@ private struct CardHoverTooltipView: View {
     }
 }
 
+struct PageHoverTooltipModifier: ViewModifier {
+    let text: String
+
+    @StateObject private var hoverTooltipController = CardHoverTooltipController()
+    @State private var isHovering = false
+    @State private var hoverLocation: CGPoint = .zero
+    @State private var contentSize: CGSize = .zero
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(
+                        key: PageHoverTooltipSizeKey.self,
+                        value: proxy.size
+                    )
+                }
+            }
+            .onPreferenceChange(PageHoverTooltipSizeKey.self) { size in
+                contentSize = size
+            }
+            .onContinuousHover(coordinateSpace: .local) { phase in
+                switch phase {
+                case .active(let location):
+                    hoverLocation = location
+                    if !isHovering {
+                        isHovering = true
+                        showTooltip()
+                    }
+                case .ended:
+                    isHovering = false
+                    hoverTooltipController.hide()
+                }
+            }
+            .onChange(of: text) { _ in
+                if isHovering {
+                    showTooltip()
+                }
+            }
+            .onDisappear {
+                isHovering = false
+                hoverTooltipController.hide()
+            }
+    }
+
+    private func showTooltip() {
+        guard contentSize.width > 0, contentSize.height > 0 else {
+            return
+        }
+        hoverTooltipController.show(
+            text: text,
+            hoverLocation: hoverLocation,
+            cardSize: contentSize
+        )
+    }
+}
+
+private struct PageHoverTooltipSizeKey: PreferenceKey {
+    static var defaultValue: CGSize = .zero
+
+    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
+        value = nextValue()
+    }
+}
+
+extension View {
+    func pageHoverTooltip(_ text: String) -> some View {
+        modifier(PageHoverTooltipModifier(text: text))
+    }
+}
+
 /// 管理页“添加”按钮展开的共享下拉面板。
 struct PageAddMenuItem: Identifiable {
     let id = UUID()

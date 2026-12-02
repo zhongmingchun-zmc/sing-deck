@@ -198,16 +198,36 @@ struct ProxyGroupCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-
-            if isExpanded && canExpand {
-                nodeGrid
-                    .padding(.top, 10)
+        ZStack(alignment: .topLeading) {
+            if canExpand {
+                Button(action: onToggle) {
+                    RoundedRectangle(
+                        cornerRadius: ProxyPageStyle.cardRadius,
+                        style: .continuous
+                    )
+                    .fill(Color.clear)
+                    .contentShape(
+                        RoundedRectangle(
+                            cornerRadius: ProxyPageStyle.cardRadius,
+                            style: .continuous
+                        )
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
             }
+
+            VStack(alignment: .leading, spacing: 0) {
+                header
+
+                if isExpanded && canExpand {
+                    nodeGrid
+                        .padding(.top, 10)
+                }
+            }
+            .padding(.horizontal, ProxyPageStyle.groupHorizontalPadding)
+            .padding(.vertical, 10)
         }
-        .padding(.horizontal, ProxyPageStyle.groupHorizontalPadding)
-        .padding(.vertical, 10)
         .appGlassSurface(
             cornerRadius: ProxyPageStyle.cardRadius,
             tint: glassTint,
@@ -243,6 +263,9 @@ struct ProxyGroupCard: View {
         .accessibilityLabel(
             "\(parsedName.title)，\(liveGroup.type)，当前 \(selectedName ?? "未选择")"
         )
+        .accessibilityAction(named: isExpanded ? "收起代理组" : "展开代理组") {
+            onToggle()
+        }
     }
 
     private var glassTint: Color? {
@@ -263,17 +286,9 @@ struct ProxyGroupCard: View {
         .frame(height: ProxyPageStyle.cardHeight - 20)
     }
 
-    @ViewBuilder
     private var expandableHeader: some View {
-        if canExpand {
-            Button(action: onToggle) {
-                headerContent
-            }
-            .buttonStyle(.plain)
-            .help(isExpanded ? "收起节点" : "展开节点")
-        } else {
-            headerContent
-        }
+        headerContent
+            .allowsHitTesting(false)
     }
 
     private var headerContent: some View {
@@ -336,29 +351,36 @@ struct ProxyGroupCard: View {
             if isExpanded {
                 HStack(spacing: 4) {
                     groupTestControl
-                    controlButton("chevron.up", help: "收起", action: onToggle)
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Color.appSecondaryText)
+                        .frame(width: 22, height: 22)
+                        .appGlassSurface(
+                            cornerRadius: 11,
+                            isInteractive: true,
+                            usesGlass: true
+                        )
+                        .allowsHitTesting(false)
                 }
             } else {
-                Button(action: onToggle) {
-                    HStack(spacing: 7) {
-                        Text(liveGroup.type)
-                            .font(.appSecondaryBody)
-                            .foregroundStyle(Color.appSecondaryText)
-                            .lineLimit(1)
+                HStack(spacing: 7) {
+                    Text(liveGroup.type)
+                        .font(.appSecondaryBody)
+                        .foregroundStyle(Color.appSecondaryText)
+                        .lineLimit(1)
 
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 8, weight: .semibold))
-                            .foregroundStyle(Color.appSecondaryText)
-                            .frame(width: 22, height: 22)
-                            .appGlassSurface(
-                                cornerRadius: 11,
-                                isInteractive: true,
-                                usesGlass: true
-                            )
-                    }
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(Color.appSecondaryText)
+                        .frame(width: 22, height: 22)
+                        .appGlassSurface(
+                            cornerRadius: 11,
+                            isInteractive: true,
+                            usesGlass: true
+                        )
+                        .allowsHitTesting(false)
                 }
-                .buttonStyle(.plain)
-                .help("展开节点")
+                .allowsHitTesting(false)
             }
         } else {
             Text(liveGroup.type)
@@ -401,29 +423,6 @@ struct ProxyGroupCard: View {
                 : "测速当前代理组的全部节点"
         )
         .accessibilityLabel("测速当前代理组的全部节点")
-    }
-
-    private func controlButton(
-        _ systemName: String,
-        help: String,
-        isEnabled: Bool = true,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Color.appSecondaryText)
-                .frame(width: 22, height: 22)
-                .appGlassSurface(
-                    cornerRadius: 11,
-                    isInteractive: true,
-                    usesGlass: true
-                )
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
-        .help(help)
     }
 
     private var nodeGrid: some View {

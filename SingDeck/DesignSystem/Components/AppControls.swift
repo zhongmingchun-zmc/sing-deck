@@ -173,11 +173,9 @@ struct AppGlassTabBar<Item: Hashable>: View {
     let helpText: (Item) -> String
 
     var body: some View {
-        LiquidGlassGroup(spacing: 6, usesGlass: true) {
-            HStack(spacing: 6) {
-                ForEach(items, id: \.self) { item in
-                    tab(for: item)
-                }
+        HStack(spacing: 6) {
+            ForEach(items, id: \.self) { item in
+                tab(for: item)
             }
         }
     }
@@ -215,14 +213,19 @@ struct AppGlassTabBar<Item: Hashable>: View {
             .foregroundStyle(Color.appPrimaryText)
             .padding(.horizontal, 11)
             .frame(height: 32)
-            .appGlassSurface(
-                cornerRadius: 16,
-                tint: selection == item
-                    ? Color.appAccent.opacity(0.13)
-                    : nil,
-                isInteractive: true,
-                usesGlass: true
-            )
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.clear)
+                    .appGlassSurface(
+                        cornerRadius: 16,
+                        tint: selection == item
+                            ? Color.appAccent.opacity(0.13)
+                            : nil,
+                        isInteractive: true,
+                        usesGlass: true
+                    )
+                    .allowsHitTesting(false)
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(
@@ -232,6 +235,9 @@ struct AppGlassTabBar<Item: Hashable>: View {
                         lineWidth: 1
                     )
             }
+            .contentShape(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
         }
         .buttonStyle(.plain)
         .help(helpText(item))

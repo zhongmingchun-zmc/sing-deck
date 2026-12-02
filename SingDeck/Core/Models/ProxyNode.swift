@@ -19,6 +19,7 @@ struct ProxyNode: Identifiable, Equatable, Hashable, Sendable, Decodable {
     let history: [ProxyDelayHistory]
     let now: String?
     let all: [String]?
+    let testURL: URL?
 
     var id: String { name }
 
@@ -40,7 +41,8 @@ struct ProxyNode: Identifiable, Equatable, Hashable, Sendable, Decodable {
         udp: Bool = false,
         history: [ProxyDelayHistory] = [],
         now: String? = nil,
-        all: [String]? = nil
+        all: [String]? = nil,
+        testURL: URL? = nil
     ) {
         self.name = name
         self.type = type
@@ -48,6 +50,7 @@ struct ProxyNode: Identifiable, Equatable, Hashable, Sendable, Decodable {
         self.history = history
         self.now = now
         self.all = all
+        self.testURL = testURL
     }
 
     enum CodingKeys: String, CodingKey {
@@ -67,6 +70,7 @@ struct ProxyNode: Identifiable, Equatable, Hashable, Sendable, Decodable {
         history = (try? container.decode([ProxyDelayHistory].self, forKey: .history)) ?? []
         now = try? container.decode(String.self, forKey: .now)
         all = try? container.decode([String].self, forKey: .all)
+        testURL = nil
     }
 }
 

@@ -83,11 +83,7 @@ struct DashboardView: View {
         }
         .buttonStyle(.plain)
         .disabled(!viewModel.canOperateKernelStatus)
-        .help(
-            viewModel.isKernelFileHealthy
-                ? "点击重启内核"
-                : "重新检查内核"
-        )
+        .pageHoverTooltip(kernelStatusHoverText)
         .accessibilityLabel(
             viewModel.isKernelFileHealthy
                 ? "内核文件正常，点击重启内核"
@@ -114,6 +110,12 @@ struct DashboardView: View {
                 Label("打开设置", systemImage: "gearshape")
             }
         }
+    }
+
+    private var kernelStatusHoverText: String {
+        viewModel.isKernelFileHealthy
+            ? "点击重启内核"
+            : "内核已损坏, 点击重新检测"
     }
 
     private func dashboardGrid(_ layout: DashboardLayout) -> some View {

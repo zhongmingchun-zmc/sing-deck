@@ -108,6 +108,11 @@ final class AppState: ObservableObject {
             dnsSettingsProvider: dnsSettingsProvider,
             geoManifestURL: fileStorage.geoManifestURL
         )
+        let applicationDelayTester = SingBoxApplicationDelayTester(
+            fileStorage: fileStorage,
+            runtimeConfigurationResolver: runtimeConfigurationResolver
+        )
+        let proxySelectionStore = ProxySelectionStore(fileStorage: fileStorage)
         let clashAPIService = ClashAPIService(
             manager: manager,
             fileStorage: fileStorage,
@@ -161,7 +166,9 @@ final class AppState: ObservableObject {
             proxyService: proxyService,
             profileService: profileService,
             overridesService: overridesService,
-            runtimeCatalogLoader: runtimeCatalogLoader
+            runtimeCatalogLoader: runtimeCatalogLoader,
+            applicationDelayTester: applicationDelayTester,
+            proxySelectionStore: proxySelectionStore
         )
         self.connectionsViewModel = ConnectionsViewModel(clashAPIService: clashAPIService)
         self.settingsViewModel = SettingsViewModel(

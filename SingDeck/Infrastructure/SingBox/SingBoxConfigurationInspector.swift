@@ -172,12 +172,22 @@ struct SingBoxRuntimeProxyCatalogInspector: RuntimeProxyCatalogInspecting {
 
             if Self.groupTypes.contains(normalizedType) {
                 let members = (outbound["outbounds"] as? [String]) ?? []
+                let testURL: URL?
+                if let rawTestURL = outbound["url"] as? String {
+                    let trimmedTestURL = rawTestURL.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    )
+                    testURL = URL(string: trimmedTestURL)
+                } else {
+                    testURL = nil
+                }
                 groups.append(
                     ProxyNode(
                         name: tag,
                         type: Self.displayType(for: normalizedType),
                         now: (outbound["default"] as? String) ?? members.first,
-                        all: members
+                        all: members,
+                        testURL: testURL
                     )
                 )
             } else {

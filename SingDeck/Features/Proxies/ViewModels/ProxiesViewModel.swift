@@ -14,8 +14,12 @@ final class ProxiesViewModel: ObservableObject {
     var status: ClashAPIStatus { clashAPIService.status }
     @Published private(set) var groups: [ProxyNode] = []
     @Published private(set) var nodes: [ProxyNode] = []
-    var delayResults: [String: Int] { clashAPIService.delayResults }
-    var failedDelayProxies: Set<String> { clashAPIService.failedDelayProxies }
+    var delayResults: [String: Int] {
+        applicationDelayResults.merging(clashAPIService.delayResults) { _, live in live }
+    }
+    var failedDelayProxies: Set<String> {
+        applicationFailedDelayProxies.union(clashAPIService.failedDelayProxies)
+    }
     @Published private(set) var switchingGroup: String?
     @Published private(set) var isRefreshing = false
     @Published private(set) var isTestingAll = false
@@ -29,6 +33,8 @@ final class ProxiesViewModel: ObservableObject {
     @Published private(set) var catalogErrorMessage: String?
     @Published private(set) var statusMessage: String?
     @Published private(set) var optimisticSelections: [String: String] = [:]
+    @Published private(set) var applicationDelayResults: [String: Int] = [:]
+    @Published private(set) var applicationFailedDelayProxies: Set<String> = []
     var versionInfo: ClashVersionInfo? { clashAPIService.versionInfo }
     var apiConfiguration: ClashAPIConfiguration? { clashAPIService.configuration }
     @Published private(set) var globalGroup: ProxyNode?
@@ -42,10 +48,17 @@ final class ProxiesViewModel: ObservableObject {
     private let profileService: ProfileService
     private let overridesService: OverridesService
     private let runtimeCatalogLoader: RuntimeCatalogLoader
+    private let applicationDelayTester: any ApplicationDelayTesting
+    private let proxySelectionStore: any ProxySelectionStoring
     private var runtimeCatalog: RuntimeProxyCatalog = .empty
     private var cancellables: Set<AnyCancellable> = []
     private var batchTestTask: Task<Void, Never>?
     private var groupTestTask: Task<Void, Never>?
+    private var isRuntimeSessionActive = false
+    private var hasReplayedPersistedSelections = false
+    private var hasCompletedSelectionReplay = false
+    private var isReplayingPersistedSelections = false
+    private var suppressRuntimeSelectionPersistence = false
 
     private enum DelayTestOutcome {
         case success
@@ -58,17 +71,23 @@ final class ProxiesViewModel: ObservableObject {
         proxyService: ProxyService,
         profileService: ProfileService,
         overridesService: OverridesService,
-        runtimeCatalogLoader: RuntimeCatalogLoader
+        runtimeCatalogLoader: RuntimeCatalogLoader,
+        applicationDelayTester: any ApplicationDelayTesting,
+        proxySelectionStore: any ProxySelectionStoring
     ) {
         self.clashAPIService = clashAPIService
         self.proxyService = proxyService
         self.profileService = profileService
         self.overridesService = overridesService
         self.runtimeCatalogLoader = runtimeCatalogLoader
+        self.applicationDelayTester = applicationDelayTester
+        self.proxySelectionStore = proxySelectionStore
         self.isGlobalMode = Self.isGlobal(config: clashAPIService.runtimeConfig)
         self.hasActiveConfiguration = FileManager.default.fileExists(
             atPath: proxyService.activeConfigURL.path
         )
+        self.isRuntimeSessionActive =
+            proxyService.processState.isRunning && !proxyService.isBootstrapMode
         applyLiveState(apiNodes: clashAPIService.proxies)
         bindService()
         bindProxyService()
@@ -85,6 +104,11 @@ final class ProxiesViewModel: ObservableObject {
 
     var isConnected: Bool {
         status == .connected
+    }
+
+    var canUseApplicationProxyOperations: Bool {
+        !isConnected
+            && (clashAPIService.isBootstrapMode || !proxyService.processState.isRunning)
     }
 
     var apiAddressText: String {
@@ -141,7 +165,10 @@ final class ProxiesViewModel: ObservableObject {
     }
 
     func canSelect(in group: ProxyNode) -> Bool {
-        isConnected && group.supportsManualSelection && switchingGroup == nil
+        (isConnected || canUseApplicationProxyOperations)
+            && group.supportsManualSelection
+            && switchingGroup == nil
+            && !isReplayingPersistedSelections
     }
 
     func delay(for node: ProxyNode) -> Int? {
@@ -242,10 +269,16 @@ final class ProxiesViewModel: ObservableObject {
     }
 
     func canTestGroup(_ group: ProxyNode) -> Bool {
-        isConnected
+        (isConnected || canUseApplicationDelayTesting)
             && !isTestingAll
             && testingGroup == nil
             && !members(of: group).isEmpty
+    }
+
+    var canTestAll: Bool {
+        (isConnected || canUseApplicationDelayTesting)
+            && !nodes.isEmpty
+            && testingGroup == nil
     }
 
     func refresh() {
@@ -302,12 +335,20 @@ final class ProxiesViewModel: ObservableObject {
         }
 
         optimisticSelections[group.name] = member
+        if canUseApplicationProxyOperations {
+            persistApplicationSelections()
+            statusMessage = "已保存「\(group.name)」的选择，启动运行时配置后生效。"
+            return
+        }
+
         switchingGroup = group.name
         Task {
             defer { switchingGroup = nil }
             do {
                 _ = try await clashAPIService.selectProxy(group: group.name, member: member)
+                suppressRuntimeSelectionPersistence = false
                 optimisticSelections.removeValue(forKey: group.name)
+                persistRuntimeSelections(clashAPIService.proxies)
                 statusMessage = "已将「\(group.name)」切换为「\(member)」。"
             } catch {
                 optimisticSelections.removeValue(forKey: group.name)
@@ -317,21 +358,37 @@ final class ProxiesViewModel: ObservableObject {
     }
 
     func measure(node: ProxyNode, in group: ProxyNode) {
+        guard isConnected || canUseApplicationDelayTesting else {
+            statusMessage = "当前没有可用于测速的配置。"
+            return
+        }
         clearBanners()
         beginLatencyTest(for: node)
         Task {
             defer { endLatencyTest(for: node) }
             do {
-                let results = try await clashAPIService.measureGroupDelay(
-                    groupName: group.name,
-                    memberNames: members(of: group).map(\.name)
-                )
-                if let delay = results[node.name] {
+                let delay: Int?
+                if canUseApplicationDelayTesting {
+                    delay = try await measureWithApplication(
+                        node: node,
+                        group: group
+                    )
+                } else {
+                    let results = try await clashAPIService.measureGroupDelay(
+                        groupName: group.name,
+                        memberNames: members(of: group).map(\.name)
+                    )
+                    delay = results[node.name]
+                }
+                if let delay {
                     statusMessage = "「\(node.name)」延迟：\(delay) ms"
                 } else {
                     statusMessage = "「\(node.name)」测速失败。"
                 }
             } catch {
+                if canUseApplicationDelayTesting {
+                    applicationFailedDelayProxies.insert(node.name)
+                }
                 statusMessage = "「\(node.name)」测速失败。"
             }
         }
@@ -339,6 +396,10 @@ final class ProxiesViewModel: ObservableObject {
 
     func testAll() {
         guard !isTestingAll else { return }
+        guard isConnected || canUseApplicationDelayTesting else {
+            statusMessage = "当前没有可用于测速的配置。"
+            return
+        }
         let targets = nodes
         guard !targets.isEmpty else {
             statusMessage = "当前没有可测试的节点。"
@@ -352,7 +413,10 @@ final class ProxiesViewModel: ObservableObject {
 
         batchTestTask = Task { [weak self] in
             guard let self else { return }
-            let result = await self.performBatchTest(targets: targets) { completed in
+            let result = await self.performBatchTest(
+                targets: targets,
+                testURL: clashAPIService.defaultDelayTestURL
+            ) { completed in
                 self.testedCount = completed
             }
 
@@ -385,7 +449,10 @@ final class ProxiesViewModel: ObservableObject {
 
         groupTestTask = Task { [weak self] in
             guard let self else { return }
-            let result = await self.performBatchTest(targets: targets) { completed in
+            let result = await self.performBatchTest(
+                targets: targets,
+                testURL: group.testURL ?? clashAPIService.defaultDelayTestURL
+            ) { completed in
                 self.groupTestedCount = completed
             }
 
@@ -406,6 +473,7 @@ final class ProxiesViewModel: ObservableObject {
 
     private func performBatchTest(
         targets: [ProxyNode],
+        testURL: URL,
         onProgress: @escaping (Int) -> Void
     ) async -> (succeeded: Int, failed: Int, cancelled: Bool) {
         guard !targets.isEmpty else {
@@ -426,7 +494,7 @@ final class ProxiesViewModel: ObservableObject {
                 nextIndex += 1
                 taskGroup.addTask { [weak self] in
                     guard let self else { return .cancelled }
-                    return await self.measureForBatch(node)
+                    return await self.measureForBatch(node, testURL: testURL)
                 }
             }
 
@@ -452,7 +520,7 @@ final class ProxiesViewModel: ObservableObject {
                     nextIndex += 1
                     taskGroup.addTask { [weak self] in
                         guard let self else { return .cancelled }
-                        return await self.measureForBatch(node)
+                        return await self.measureForBatch(node, testURL: testURL)
                     }
                 }
             }
@@ -461,7 +529,10 @@ final class ProxiesViewModel: ObservableObject {
         return (succeeded, failed, wasCancelled)
     }
 
-    private func measureForBatch(_ node: ProxyNode) async -> DelayTestOutcome {
+    private func measureForBatch(
+        _ node: ProxyNode,
+        testURL: URL
+    ) async -> DelayTestOutcome {
         if Task.isCancelled {
             return .cancelled
         }
@@ -470,11 +541,52 @@ final class ProxiesViewModel: ObservableObject {
         defer { endLatencyTest(for: node) }
 
         do {
-            _ = try await clashAPIService.measureDelay(proxyName: node.name)
+            if canUseApplicationDelayTesting {
+                let delay = try await applicationDelayTester.measureDelay(
+                    outboundTag: node.name,
+                    sourceConfigURL: proxyService.activeConfigURL,
+                    testURL: testURL,
+                    timeout: 1
+                )
+                applicationDelayResults[node.name] = delay
+                applicationFailedDelayProxies.remove(node.name)
+            } else {
+                _ = try await clashAPIService.measureDelay(
+                    proxyName: node.name,
+                    testURL: testURL,
+                    timeoutMilliseconds: 1_000
+                )
+            }
             return .success
         } catch {
+            if canUseApplicationDelayTesting {
+                applicationFailedDelayProxies.insert(node.name)
+            }
             return Task.isCancelled ? .cancelled : .failure
         }
+    }
+
+    private var canUseApplicationDelayTesting: Bool {
+        canUseApplicationProxyOperations
+            && hasActiveConfiguration
+            && FileManager.default.fileExists(
+                atPath: proxyService.activeConfigURL.path
+            )
+    }
+
+    private func measureWithApplication(
+        node: ProxyNode,
+        group: ProxyNode
+    ) async throws -> Int {
+        let delay = try await applicationDelayTester.measureDelay(
+            outboundTag: node.name,
+            sourceConfigURL: proxyService.activeConfigURL,
+            testURL: group.testURL ?? clashAPIService.defaultDelayTestURL,
+            timeout: 1
+        )
+        applicationDelayResults[node.name] = delay
+        applicationFailedDelayProxies.remove(node.name)
+        return delay
     }
 
     private func isNodeTesting(_ node: ProxyNode) -> Bool {
@@ -539,6 +651,12 @@ final class ProxiesViewModel: ObservableObject {
                     self.latencyTestCounts.removeAll()
                 }
 
+                if newStatus == .connected {
+                    self.applicationDelayResults.removeAll()
+                    self.applicationFailedDelayProxies.removeAll()
+                    self.replayPersistedSelectionsIfNeeded()
+                }
+
                 if newStatus == .connected,
                    self.statusMessage == "正在重新连接 Clash API…" {
                     self.statusMessage = nil
@@ -550,6 +668,8 @@ final class ProxiesViewModel: ObservableObject {
             .sink { [weak self] newProxies in
                 guard let self else { return }
                 self.applyLiveState(apiNodes: newProxies)
+                self.persistRuntimeSelections(newProxies)
+                self.replayPersistedSelectionsIfNeeded()
             }
             .store(in: &cancellables)
 
@@ -607,6 +727,22 @@ final class ProxiesViewModel: ObservableObject {
             .removeDuplicates()
             .sink { [weak self] newState in
                 guard let self else { return }
+                if newState.isRunning, !self.proxyService.isBootstrapMode {
+                    if !self.isRuntimeSessionActive {
+                        self.isRuntimeSessionActive = true
+                        self.hasReplayedPersistedSelections = false
+                        self.hasCompletedSelectionReplay = false
+                    }
+                } else {
+                    self.isRuntimeSessionActive = false
+                    self.hasReplayedPersistedSelections = false
+                    self.hasCompletedSelectionReplay = false
+                    self.isReplayingPersistedSelections = false
+                    self.suppressRuntimeSelectionPersistence = false
+                    self.applicationDelayResults.removeAll()
+                    self.applicationFailedDelayProxies.removeAll()
+                }
+
                 switch newState {
                 case .stopped, .failed, .unexpectedExit:
                     self.reloadCatalogAfterConfigurationChange(state: newState)
@@ -676,6 +812,7 @@ final class ProxiesViewModel: ObservableObject {
         hasActiveConfiguration = FileManager.default.fileExists(
             atPath: proxyService.activeConfigURL.path
         )
+        applyPersistedSelectionsForApplicationCatalog()
         catalogErrorMessage = nil
         hasLoadedRuntimeCatalog = true
         applyLiveState(apiNodes: clashAPIService.proxies)
@@ -691,8 +828,118 @@ final class ProxiesViewModel: ObservableObject {
             udp: live?.udp ?? template.udp,
             history: live?.history ?? template.history,
             now: live?.now ?? template.now,
-            all: template.all
+            all: template.all,
+            testURL: template.testURL
         )
+    }
+
+    private var proxySelectionConfigurationKey: String {
+        profileService.activeProfileID?.uuidString
+            ?? proxyService.activeConfigURL.standardizedFileURL.path
+    }
+
+    private func applyPersistedSelectionsForApplicationCatalog() {
+        guard canUseApplicationProxyOperations else { return }
+        let saved = proxySelectionStore.selections(
+            configurationKey: proxySelectionConfigurationKey
+        )
+        let validGroups = Dictionary(
+            runtimeCatalog.groups.map { ($0.name, $0) },
+            uniquingKeysWith: { _, latest in latest }
+        )
+        optimisticSelections = saved.filter { groupName, member in
+            guard let group = validGroups[groupName],
+                  group.supportsManualSelection else {
+                return false
+            }
+            return group.groupMembers.contains(member)
+        }
+    }
+
+    private func persistApplicationSelections() {
+        let selectors = groups.filter(\.supportsManualSelection)
+        var selections = proxySelectionStore.selections(
+            configurationKey: proxySelectionConfigurationKey
+        )
+        for group in selectors {
+            if let member = selectedName(in: group) {
+                selections[group.name] = member
+            }
+        }
+        proxySelectionStore.save(
+            selections,
+            configurationKey: proxySelectionConfigurationKey
+        )
+    }
+
+    private func persistRuntimeSelections(_ liveNodes: [ProxyNode]) {
+        guard isRuntimeSessionActive,
+              !proxyService.isBootstrapMode,
+              hasCompletedSelectionReplay,
+              !isReplayingPersistedSelections,
+              !suppressRuntimeSelectionPersistence else {
+            return
+        }
+        let selectors = liveNodes.filter(\.supportsManualSelection)
+        let selections = Dictionary(
+            uniqueKeysWithValues: selectors.compactMap { group in
+                group.now.map { (group.name, $0) }
+            }
+        )
+        guard !selections.isEmpty else { return }
+        proxySelectionStore.save(
+            selections,
+            configurationKey: proxySelectionConfigurationKey
+        )
+    }
+
+    private func replayPersistedSelectionsIfNeeded() {
+        guard isRuntimeSessionActive,
+              !proxyService.isBootstrapMode,
+              !hasReplayedPersistedSelections else {
+            return
+        }
+        hasReplayedPersistedSelections = true
+        let saved = proxySelectionStore.selections(
+            configurationKey: proxySelectionConfigurationKey
+        )
+        guard !saved.isEmpty else {
+            hasCompletedSelectionReplay = true
+            persistRuntimeSelections(clashAPIService.proxies)
+            return
+        }
+
+        isReplayingPersistedSelections = true
+        optimisticSelections.merge(saved) { _, persisted in persisted }
+        Task {
+            var didFail = false
+            for group in groups where group.supportsManualSelection {
+                guard let member = saved[group.name],
+                      group.groupMembers.contains(member),
+                      group.now != member else {
+                    continue
+                }
+                do {
+                    _ = try await clashAPIService.selectProxy(
+                        group: group.name,
+                        member: member
+                    )
+                } catch {
+                    didFail = true
+                }
+            }
+
+            isReplayingPersistedSelections = false
+            hasCompletedSelectionReplay = true
+            optimisticSelections.removeAll()
+            if didFail {
+                suppressRuntimeSelectionPersistence = true
+                statusMessage = "部分代理组选择未能同步，将在下次启动时重试。"
+            } else {
+                suppressRuntimeSelectionPersistence = false
+                persistRuntimeSelections(clashAPIService.proxies)
+            }
+        }
     }
 
     private static func isGlobal(config: ClashRuntimeConfig?) -> Bool {
