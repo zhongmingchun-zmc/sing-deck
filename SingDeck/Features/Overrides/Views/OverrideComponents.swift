@@ -11,18 +11,36 @@ struct OverrideScriptCard: View {
     let isTesting: Bool
     let isBusy: Bool
 
-    @State private var isHovering = false
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 6) {
-                Text(script.name)
-                    .font(.appBody.weight(.semibold))
-                    .foregroundStyle(Color.appPrimaryText)
+        ManagedResourceCard(
+            title: script.name,
+            subtitle: "\(sourceTitle) · \(fileSizeText)",
+            isSelected: false,
+            showsSelectionIndicator: false,
+            subtitleColor: .appSecondaryText,
+            isWorking: isRefreshing || isTesting,
+            isBusy: isBusy,
+            badge: titleAccessory,
+            trailing: AnyView(
+                Text(updatedText)
+                    .font(.appMetadata)
+                    .foregroundStyle(Color.appTertiaryText)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.86)
-                    .layoutPriority(1)
+                    .minimumScaleFactor(0.72)
+            ),
+            trailingReservedWidth: 68,
+            accessibilityText:
+                "\(script.name)，\(sourceTitle)，\(fileSizeText)，\(usageCount > 0 ? "已关联 \(usageCount) 个配置" : "未关联配置")"
+        )
+    }
 
+    private var titleAccessory: AnyView? {
+        guard usageCount > 0 || script.lastTestError != nil else {
+            return nil
+        }
+
+        return AnyView(
+            HStack(spacing: 4) {
                 if usageCount > 0 {
                     HStack(spacing: 3) {
                         Image(systemName: "link")
@@ -42,92 +60,13 @@ struct OverrideScriptCard: View {
                     .help("已关联 \(usageCount) 个配置")
                 }
 
-                if isRefreshing || isTesting {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .scaleEffect(0.75)
-                } else if script.lastTestError != nil {
+                if let error = script.lastTestError {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 10))
                         .foregroundStyle(Color.appNegative)
-                        .help(script.lastTestError ?? "")
+                        .help(error)
                 }
-
-                Spacer(minLength: 4)
-
-                Image(systemName: "curlybraces")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color.appTertiaryText)
             }
-
-            HStack(spacing: 6) {
-                Image(systemName: sourceSymbol)
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(Color.appTertiaryText)
-
-                Text(sourceTitle)
-                    .font(.appMetadata)
-                    .foregroundStyle(Color.appSecondaryText)
-                    .lineLimit(1)
-
-                Text("·")
-                    .font(.appMetadata)
-                    .foregroundStyle(Color.appTertiaryText)
-
-                Text(fileSizeText)
-                    .font(.appMetadata)
-                    .foregroundStyle(Color.appTertiaryText)
-                    .monospacedDigit()
-                    .lineLimit(1)
-
-                Spacer(minLength: 4)
-
-                Text(updatedText)
-                    .font(.appMetadata)
-                    .foregroundStyle(Color.appTertiaryText)
-                    .lineLimit(1)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(
-            maxWidth: .infinity,
-            minHeight: PageLayoutMetrics.cardHeight,
-            maxHeight: PageLayoutMetrics.cardHeight,
-            alignment: .leading
         )
-        .appGlassSurface(
-            cornerRadius: PageLayoutMetrics.cardRadius,
-            tint: isHovering ? Color.primary.opacity(0.025) : nil,
-            isInteractive: true
-        )
-        .contentShape(
-            RoundedRectangle(
-                cornerRadius: PageLayoutMetrics.cardRadius,
-                style: .continuous
-            )
-        )
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.12)) {
-                isHovering = hovering
-            }
-        }
-        .opacity(isBusy ? 0.72 : 1)
-        .help("右键管理脚本，拖动调整顺序")
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            "\(script.name)，\(sourceTitle)，\(usageCount > 0 ? "已关联 \(usageCount) 个配置" : "未关联配置")"
-        )
-    }
-
-    private var sourceSymbol: String {
-        switch script.source {
-        case .file:
-            return "doc"
-        case .remote:
-            return "link"
-        case nil:
-            return "doc.on.doc"
-        }
     }
 }

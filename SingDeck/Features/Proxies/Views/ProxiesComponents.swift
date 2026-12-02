@@ -468,6 +468,7 @@ struct ProxyNodeCard: View {
                 ProxyLatencyBadge(viewModel: viewModel, node: node)
             ),
             trailingReservedWidth: 74,
+            trailingIsInteractive: true,
             accessibilityText: "\(parsedName.title)，\(node.type)",
             onSelect: canSelect ? onSelect : nil
         )
@@ -535,7 +536,8 @@ struct ProxyLatencyBadge: View {
                         .lineLimit(1)
                 }
             }
-            .frame(minWidth: 22, minHeight: 22)
+            .padding(.top, 10)
+            .frame(minWidth: 22, alignment: .trailing)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

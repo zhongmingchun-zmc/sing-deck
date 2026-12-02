@@ -140,6 +140,7 @@ private struct GeoResourceNodeCard: View {
             footerAccessory: AnyView(statusAccessory),
             trailing: AnyView(updateButton),
             trailingReservedWidth: 28,
+            trailingIsInteractive: true,
             accessibilityText: "\(snapshot.resource.tag)，\(snapshot.status.title)"
         )
         .contextMenu {
@@ -147,7 +148,6 @@ private struct GeoResourceNodeCard: View {
             Button("更新此资源", action: onUpdate)
                 .disabled(isDisabled)
         }
-        .help(helpText)
     }
 
     private var statusAccessory: some View {
@@ -177,7 +177,8 @@ private struct GeoResourceNodeCard: View {
                         .foregroundStyle(Color.appSecondaryText)
                 }
             }
-            .frame(width: 22, height: 22)
+            .padding(.top, 10)
+            .frame(width: 22, alignment: .trailing)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -192,12 +193,6 @@ private struct GeoResourceNodeCard: View {
         return "\(snapshot.resource.kind.displayName) · \(sizeText)"
     }
 
-    private var helpText: String {
-        let updated = snapshot.resource.updatedAt.map(Self.fullDateFormatter.string)
-            ?? "尚未记录更新"
-        return "\(snapshot.resource.tag)\n\(snapshot.resource.kind.displayName) · \(sizeText)\n更新于 \(updated)"
-    }
-
     private var sizeText: String {
         Self.byteCountFormatter.string(
             fromByteCount: snapshot.actualSize
@@ -210,11 +205,6 @@ private struct GeoResourceNodeCard: View {
         return formatter
     }()
 
-    private static let fullDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter
-    }()
 }
 
 private extension GeoResourceKind {
